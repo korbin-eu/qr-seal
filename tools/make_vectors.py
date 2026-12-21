@@ -42,6 +42,8 @@ def raw_seal(base, key, sel, label="", exp="0"):
 
 
 trust["xn--vltway-0of.example"] = {"qr1": "ed25519:" + public_b64(other)}
+trust["weak.example"] = {"qr1": "ed25519:" + b64u(bytes([1] + [0] * 31)),  # small-order (identity) public key
+                        "nc": "ed25519:" + b64u(bytes([0xee] + [0xff] * 30 + [0x7f]))}  # non-canonical y = p + 1
 genuine = seal_url(U, ed, "qr1", "Parking payment, meter 4411", NOW + 3600)
 cases = [
     ("qs1 genuine (subdomain, key on parent)", genuine),
@@ -91,6 +93,8 @@ cases = [
     ("an extra # before the seal is not dropped", genuine.replace("4411#~qs1.", "4411##~qs1.")),
     ("seal after an original fragment keeps it", seal_url("https://voltway.example/d#top", ed, "qr1", "x")),
     ("manifest with a non-numeric size is rejected", pq_urls[1].replace(".vec-2027.", ".vec-boolsize.")),
+    ("small-order public key is never trusted", "https://weak.example/a#~qs1.qr1.0.." + b64u(bytes([1] + [0] * 63))),
+    ("non-canonical public key is never trusted", "https://weak.example/a#~qs1.nc.0.." + b64u(bytes([1] + [0] * 63))),
     ("label of exactly 64 characters is fine", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 64)),
 ]
 out = []

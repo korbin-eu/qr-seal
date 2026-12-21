@@ -129,8 +129,10 @@ The first name that has a `v=QRS1` record decides the result. If that name carri
 one `v=QRS1` record, or any of them has an empty `p=`, the selector counts as revoked (fail
 closed). If a DNS lookup fails (timeout, SERVFAIL, refused, no DoH answer), scanners MUST stop,
 MUST NOT fall back to a parent domain or the `.well-known` file, and report `UNAVAILABLE` for
-that seal. Otherwise a network that blocks DNS could hide a revocation. A key MUST be used only with the seal format its
-algorithm belongs to (`qs1`: `ed25519`; `qs2`: `ml-dsa-44`). For any other combination,
+that seal. Otherwise a network that blocks DNS could hide a revocation. Scanners MUST NOT trust an `ed25519` key that is not 32 bytes, is not canonically encoded
+(y ≥ 2^255 − 19), or is one of the eight small-order points: they report `NO_KEY`. Signature checks
+MUST follow the strict RFC 8032 rules (cofactorless, canonical S), not ZIP-215. A key MUST be
+used only with the seal format its algorithm belongs to (`qs1`: `ed25519`; `qs2`: `ml-dsa-44`). For any other combination,
 scanners MUST fail closed with `NO_KEY`.
 
 ## 4. Verification

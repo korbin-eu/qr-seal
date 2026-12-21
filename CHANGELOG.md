@@ -16,7 +16,12 @@ Second round of internal pentesting.
 - Batch manifests must give `size` as a number (Python treated `true` as 1).
 - Spec: `pq=required` is now precisely defined. It belongs on the classical key record and makes
   a `qs1` seal under that key valid only next to a verifying `qs2` seal. The CLI explains this.
-- Conformance vectors: 41 → 46. DNS tests: 4 → 6 in JavaScript, plus new Python DNS tests.
+- Weak Ed25519 keys are now refused (`NO_KEY`) by both verifiers: wrong length, non-canonical, or
+  one of the eight small-order points. A small-order "identity" key made the Python verifier
+  (OpenSSL) and JavaScript's default ZIP-215 mode accept a fixed signature on any message. Only a
+  domain's own key records could publish such a key, so it could not be used to impersonate
+  another domain. JavaScript now also verifies with strict RFC 8032 rules (`zip215: false`).
+- Conformance vectors: 41 → 48. DNS tests: 4 → 6 in JavaScript, plus new Python DNS tests.
 
 ## 1.0.1 — 2026-12-21
 

@@ -407,9 +407,34 @@ class Result:
         return d
 
 
+# Ed25519 public keys that must never be trusted: the 8 small-order points, plus the
+# non-canonical sign-bit forms of x = 0 points. A small-order key accepts forged signatures.
+_WEAK_ED25519 = {bytes.fromhex(h) for h in (
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "0100000000000000000000000000000000000000000000000000000000000080",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000000000080",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa")}
+
+
+def weak_ed25519_key(pub: bytes) -> bool:
+    """True for keys that are the wrong length, non-canonical (y >= p) or of small order."""
+    if len(pub) != 32:
+        return True
+    y = int.from_bytes(pub, "little") & ((1 << 255) - 1)
+    return y >= 2 ** 255 - 19 or pub in _WEAK_ED25519
+
+
 def _verify_qs1(seal, base_c, host, ki: KeyInfo, now) -> tuple[str, dict]:
     if ki.alg not in ALGS["qs1"]:
         return "NO_KEY", {"warn": f"Key uses unsupported algorithm '{ki.alg}'"}
+    if weak_ed25519_key(ki.public_key):
+        return "NO_KEY", {"warn": "The published key is not a valid Ed25519 public key"}
     try:
         Ed25519PublicKey.from_public_bytes(ki.public_key).verify(
             seal["sig"], _msg1(base_c, seal["selector"], seal["exp"], seal["label"]))

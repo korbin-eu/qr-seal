@@ -246,10 +246,28 @@ function result(status, url, extra = {}) {
   return r;
 }
 
+// Ed25519 public keys that must never be trusted: the 8 small-order points, plus the
+// non-canonical sign-bit forms of x = 0 points. A small-order key accepts forged signatures.
+const WEAK_ED25519 = new Set([
+  '0100000000000000000000000000000000000000000000000000000000000000', '0100000000000000000000000000000000000000000000000000000000000080',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f', 'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+  '0000000000000000000000000000000000000000000000000000000000000000', '0000000000000000000000000000000000000000000000000000000000000080',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05', '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a', 'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa']);
+/** True for keys that are the wrong length, non-canonical (y >= p) or of small order. */
+export function weakEd25519Key(pub) {
+  if (pub.length !== 32) return true;
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(i === 31 ? pub[i] & 0x7f : pub[i]);
+  const hex = [...pub].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return y >= 2n ** 255n - 19n || WEAK_ED25519.has(hex);
+}
+
 function verifyQs1(seal, base, ki) {
   if (!ALGS.qs1.has(ki.alg)) return ['NO_KEY', `Key uses unsupported algorithm '${ki.alg}'`];
+  if (weakEd25519Key(ki.publicKey)) return ['NO_KEY', 'The published key is not a valid Ed25519 public key'];
   try {
-    return [ed25519.verify(seal.sig, msg1(base, seal.selector, seal.exp, seal.label), ki.publicKey) ? 'OK' : 'INVALID'];
+    return [ed25519.verify(seal.sig, msg1(base, seal.selector, seal.exp, seal.label), ki.publicKey, { zip215: false }) ? 'OK' : 'INVALID'];
   } catch { return ['INVALID']; }
 }
 
