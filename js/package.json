@@ -16,7 +16,7 @@
     "@noble/hashes": "^1.8.0",
     "@noble/post-quantum": "^0.4.0"
   },
-  "devDependencies": { "esbuild": "^0.25.0" },
+  "devDependencies": { "esbuild": "^0.28.2" },
   "engines": { "node": ">=18" },
   "keywords": ["qr-code", "qr", "security", "phishing", "quishing", "signature", "ed25519", "ml-dsa", "post-quantum"],
   "homepage": "https://github.com/korbin-eu/qr-seal",
