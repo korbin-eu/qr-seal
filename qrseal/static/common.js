@@ -18,7 +18,13 @@ function verdictHTML(r, opts={}){
     h += `<a class="vbtn ${r.safe_to_open?"":"ghost"}" href="${esc(r.url)}" rel="noopener noreferrer">${r.safe_to_open?"Open":"Open anyway"}</a>`;
   return h + `</div></div>`;
 }
-function pickVoice(){try{const vs=speechSynthesis.getVoices(),lang=(document.documentElement.lang||navigator.language||'en').slice(0,2);const ok=vs.filter(v=>v.lang&&v.lang.slice(0,2)===lang&&!/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed/i.test(v.name));return ok.find(v=>/Premium|Enhanced|Natural|Neural|Google/i.test(v.name))||ok.find(v=>v.localService)||ok[0]||null}catch(e){return null}}
-function speak(r){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.spoken||r.headline);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=0.95;u.pitch=1;u.volume=0.8;speechSynthesis.speak(u)}catch(e){}}
+const VOICE={on:false,v:null};try{VOICE.on=localStorage.getItem("qrs-voice")==="1"}catch(e){}
+function pickVoice(){const vs=speechSynthesis.getVoices();if(!vs.length)return null;const lang=(navigator.language||"en").slice(0,2);
+ const score=v=>(v.lang.slice(0,2)===lang?100:v.lang.startsWith("en")?50:0)+(/premium|enhanced|natural|neural/i.test(v.name)?30:0)+(/google|samantha|daniel|serena|karen|moira|ava|zoe|siri/i.test(v.name)?15:0)+(v.localService?5:0)-(/compact|eloquence|novelty|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|flo|reed|sandy/i.test(v.name)?200:0);
+ return vs.slice().sort((a,b)=>score(b)-score(a))[0]}
+try{speechSynthesis.onvoiceschanged=()=>{VOICE.v=pickVoice()};VOICE.v=pickVoice()}catch(e){}
+function speak(r,force){if(!force&&!VOICE.on)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.spoken||r.headline);
+ VOICE.v=VOICE.v||pickVoice();if(VOICE.v){u.voice=VOICE.v;u.lang=VOICE.v.lang}u.rate=0.95;u.pitch=1;u.volume=0.85;speechSynthesis.speak(u)}catch(e){}}
+function setVoice(on){VOICE.on=on;try{localStorage.setItem("qrs-voice",on?"1":"0")}catch(e){}document.querySelectorAll("[data-voice]").forEach(b=>{b.setAttribute("aria-pressed",on);b.textContent=on?"Read aloud: on":"Read aloud: off"})}
 async function api(path, body, raw){
   const res = await fetch(path,{method:"POST",body: raw?body:JSON.stringify(body)}); return res.json();}

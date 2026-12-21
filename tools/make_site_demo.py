@@ -29,7 +29,7 @@ for slug, _, text in codes:
 demo = {"trust": {"voltway.example": {"qr1": "ed25519:" + public_b64(ed), "pq1": "ml-dsa-44:" + public_b64(pq)},
                   "voltway-support.example": {"qr1": "ed25519:" + public_b64(evil)}},
         "manifests": {"voltway.example": {"demo-2027": manifest}},
-        "brands": {"voltway.example": {"name": "Voltway Mobility (demo brand)"}},
+        "brands": {"voltway.example": {"name": "Voltway Mobility (demo brand)"}, "korbin.eu": {"name": "Korbin"}},
         "codes": [{"slug": s, "title": t, "text": x} for s, t, x in codes]}
 (out / "demo.json").write_text(json.dumps(demo, indent=1, ensure_ascii=False))
 print("site demo built:", [c[0] for c in codes])

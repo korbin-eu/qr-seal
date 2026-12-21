@@ -14,7 +14,7 @@ body{background:#000;color:#fff;height:100vh;overflow:hidden}video{position:fixe
 <div class="top"><span><span style="font-family:Sora;font-weight:800;letter-spacing:-.01em">KORBIN</span> <span style="font-family:Space Mono;font-size:11px;letter-spacing:.2em;opacity:.7;margin-left:8px">QR SEAL SCANNER</span></span><a href="/">Studio</a></div>
 <div class="hint" id="hint">Point at a QR code<br><label>Take a photo instead<input type="file" accept="image/*" capture="environment" id="ph" hidden></label></div>
 <div class="sheet" id="sh" role="dialog" aria-live="assertive"><div id="res"></div>
- <div class="row"><button id="again">Scan again</button><button id="say">🔊 Read aloud</button></div></div>
+ <div class="row"><button id="again">Scan again</button><button id="say">Read this</button><button data-voice aria-pressed="false">Read aloud: off</button></div></div>
 <canvas id="c" hidden></canvas>
 <script src="/static/jsQR.js"></script>
 <script src="/static/common.js"></script>
@@ -22,9 +22,10 @@ body{background:#000;color:#fff;height:100vh;overflow:hidden}video{position:fixe
 fetch("/static/style.css").then(r=>r.text()).then(t=>document.getElementById("css").textContent=t);
 let busy=false,last=null;
 function show(r){last=r;res.innerHTML=verdictHTML(r,{open:true});sh.classList.add("on");hint.style.display="none";
- if(navigator.vibrate)navigator.vibrate(r.safe_to_open?40:[80,60,80]);}
+ if(navigator.vibrate)navigator.vibrate(r.safe_to_open?40:[80,60,80]);speak(r);}
 again.onclick=()=>{sh.classList.remove("on");hint.style.display="";busy=false};
-say.onclick=()=>last&&speak(last);
+say.onclick=()=>last&&speak(last,true);
+document.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>{setVoice(!VOICE.on);if(VOICE.on&&last)speak(last)});setVoice(VOICE.on);
 ph.onchange=async()=>{if(!ph.files[0])return;busy=true;show(await api("/api/decode",ph.files[0],true))};
 async function start(){
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});v.srcObject=s;await v.play();tick();}

@@ -197,10 +197,21 @@ const HEAD = {
   UNAVAILABLE: () => 'Could not check this code right now',
   NOT_A_URL: () => 'Not a web address',
 };
+// Calm, plain sentences for screen readers and read-aloud scanners.
+const SPOKEN = {
+  VERIFIED: (r, l) => `Verified. This code is from ${r.brand}.${l}`,
+  SIGNED: (r, l) => `Signed by ${r.signer}. The brand behind it is not verified.${l}`,
+  UNSEALED: () => 'This code has no seal. Check the web address before you open it.',
+  INVALID: () => 'Be careful. This code was changed after it was made. Do not open it.',
+  EXPIRED: () => 'This code has expired.',
+  NO_KEY: () => 'Be careful. The maker of this code could not be confirmed.',
+  UNAVAILABLE: () => 'This code could not be checked right now.',
+  NOT_A_URL: () => 'This is not a web address.',
+};
 function result(status, url, extra = {}) {
   const r = { status, url, host: '', signer: '', brand: '', label: '', expires: null, keySource: '', seal: '', postQuantum: false, warnings: [], ...extra };
   r.headline = HEAD[status](r);
-  r.spoken = r.headline.replace(' - ', '. ').replace(/:/g, '.') + (r.label && (status === 'VERIFIED' || status === 'SIGNED') ? `. ${r.label}` : '') + '.';
+  r.spoken = SPOKEN[status](r, r.label ? ` ${r.label}.` : '');
   r.safeToOpen = status === 'VERIFIED' || status === 'SIGNED';
   return r;
 }

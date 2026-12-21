@@ -348,10 +348,18 @@ class Result:
         }[self.status]
 
     def spoken(self) -> str:
-        s = self.headline().replace(" - ", ". ").replace(":", ".")
-        if self.label and self.status in ("VERIFIED", "SIGNED"):
-            s += f". {self.label}"
-        return s + "."
+        """A calm, plain sentence for screen readers and read-aloud scanners."""
+        label = f" {self.label}." if self.label else ""
+        return {
+            "VERIFIED": f"Verified. This code is from {self.brand}.{label}",
+            "SIGNED": f"Signed by {self.signer}. The brand behind it is not verified.{label}",
+            "UNSEALED": "This code has no seal. Check the web address before you open it.",
+            "INVALID": "Be careful. This code was changed after it was made. Do not open it.",
+            "EXPIRED": "This code has expired.",
+            "NO_KEY": "Be careful. The maker of this code could not be confirmed.",
+            "UNAVAILABLE": "This code could not be checked right now.",
+            "NOT_A_URL": "This is not a web address.",
+        }[self.status]
 
     def to_dict(self):
         d = dict(self.__dict__)
