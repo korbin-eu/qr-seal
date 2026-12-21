@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — 2026-12-21
+
+- **Fixed: batch ids for single codes could collide.** 1.1.0 built them from the time plus 16
+  random bits, so two codes sealed in the same second clashed about once in 65,000 (34 times in
+  a test of 2,000). A clash overwrites the first code's published batch file, and that code
+  stops verifying. Ids are now 80 random bits with no timestamp, which also stops them from
+  revealing when a code was made. `qrseal make` refuses to overwrite an existing batch file.
+- Conformance vectors: 48 → 53, covering the 1.1 default (one code, one `qs2` seal): a swapped
+  batch, a swapped URL, a wrong index and a code moved to another site.
+
 ## 1.1.0 — 2026-12-21
 
 Post-quantum by default. No change to the seal formats: every code sealed with 1.0 still verifies.

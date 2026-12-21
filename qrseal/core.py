@@ -252,9 +252,13 @@ class Batch:
 
 
 def new_batch_id(prefix: str = "c") -> str:
-    """A fresh batch id for a single code: prefix, time in base36, 4 random hex digits."""
+    """A fresh batch id for a single code: prefix and 80 random bits (20 hex digits).
+
+    Random only: ids never collide in practice (a collision would overwrite another code's
+    published manifest) and they don't reveal when a code was made.
+    """
     import os
-    return f"{prefix}-{_b36(int(time.time()))}-{os.urandom(2).hex()}"
+    return f"{prefix}-{os.urandom(10).hex()}"
 
 
 def seal_one(url: str, key, selector: str, label: str = "", expires: int | None = None,

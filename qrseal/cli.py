@@ -88,6 +88,8 @@ def main(argv=None):
         if manifest:
             wk = Path(a.publish_dir) / ".well-known" / "qrseal" / "batch"; wk.mkdir(parents=True, exist_ok=True)
             mf = wk / f"{manifest['batch']}.json"
+            if mf.exists():  # never overwrite another code's published manifest
+                sys.exit(f"{mf} already exists; not overwriting it")
             mf.write_text(json.dumps(manifest, separators=(",", ":")))
             store.save_manifest(a.domain, manifest)
             print(f"Post-quantum qs2 seal (ML-DSA-44). Publish {mf} at "

@@ -48,4 +48,8 @@ u, man = seal_one("https://voltway.example/x", new_key(), "qr1")
 check("seal_one ed25519 -> no manifest", man, None)
 u, man = seal_one("https://voltway.example/x", new_pq_key(), "pq1")
 check("seal_one ml-dsa -> batch of one", man["size"], 1)
+from qrseal.core import new_batch_id, ID_RE
+ids = [new_batch_id() for _ in range(20000)]
+check("20,000 batch ids, no duplicates", len(set(ids)), 20000)
+check("batch ids are valid ids", all(ID_RE.match(i) for i in ids), True)
 print("all default tests passed")

@@ -4,7 +4,7 @@ import json, hashlib
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
-from qrseal.core import Batch, Resolver, seal_url, verify, public_b64, b64u, _msg1
+from qrseal.core import Batch, Resolver, seal_url, seal_one, verify, public_b64, b64u, _msg1
 
 seed = lambda s: hashlib.sha256(s.encode()).digest()
 ed = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-ed25519"))
@@ -28,9 +28,14 @@ for i in range(3):
     bf.add(f"https://voltway.example/p/s2?sn=VEC{i}", label=f"Voltway S2 #{i}", salt=salts[i])
 forged, _ = bf.sign(attacker, "pq1")
 boolsize = dict(manifest, batch="vec-boolsize", size=True)
-manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged, "vec-boolsize": boolsize}}
+# 1.1 default: one code, one qs2 seal, batch of one
+one_a, man_a = seal_one("https://voltway.example/pay/one", pq, "pq1", "Single code A", NOW + 86400, batch_id="c-vec-one-a")
+one_b, man_b = seal_one("https://voltway.example/pay/two", pq, "pq1", "Single code B", NOW + 86400, batch_id="c-vec-one-b")
+manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged, "vec-boolsize": boolsize,
+                                 "c-vec-one-a": man_a, "c-vec-one-b": man_b}}
 R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged,
-                                     ("voltway.example", "vec-boolsize"): boolsize}, use_network=False)
+                                     ("voltway.example", "vec-boolsize"): boolsize,
+                                     ("voltway.example", "c-vec-one-a"): man_a, ("voltway.example", "c-vec-one-b"): man_b}, use_network=False)
 
 U = "https://parking.voltway.example/pay?meter=4411"
 
@@ -95,6 +100,12 @@ cases = [
     ("manifest with a non-numeric size is rejected", pq_urls[1].replace(".vec-2027.", ".vec-boolsize.")),
     ("small-order public key is never trusted", "https://weak.example/a#~qs1.qr1.0.." + b64u(bytes([1] + [0] * 63))),
     ("non-canonical public key is never trusted", "https://weak.example/a#~qs1.nc.0.." + b64u(bytes([1] + [0] * 63))),
+    # 1.1 default path: single code with a qs2 seal (batch of one)
+    ("single qs2 code (1.1 default) verifies", one_a),
+    ("single qs2 code pointed at another code's batch", one_a.replace(".c-vec-one-a.", ".c-vec-one-b.")),
+    ("single qs2 code with its URL swapped for the other code's", one_a.replace("/pay/one", "/pay/two")),
+    ("single qs2 code with index 1 in a batch of one", one_a.replace(".c-vec-one-a.0.", ".c-vec-one-a.1.")),
+    ("single qs2 code moved to another site", "https://evil.example/pay/one#" + one_a.split("#", 1)[1]),
     ("label of exactly 64 characters is fine", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 64)),
 ]
 out = []

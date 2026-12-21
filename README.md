@@ -95,7 +95,7 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.1.0**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 48 shared conformance
+**v1.1.1**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 53 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 
