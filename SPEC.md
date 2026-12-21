@@ -1,6 +1,6 @@
-# QR Seal — specification 1.0
+# QR Seal — specification 1.0.1
 
-Status: **1.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.0.1**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -34,20 +34,29 @@ qs2-seal = "~qs2." selector "." batch "." index "." expiry "." label "." salt
 | selector, batch | `[a-z0-9-]{1,32}` |
 | expiry | Unix seconds in lower-case base36 (`[0-9a-z]{1,12}`), or `0` for none |
 | index | Position in the batch, base36 |
-| label | base64url (RFC 4648 §5, no padding) of a UTF-8 description; MAY be empty |
+| label | base64url (RFC 4648 §5, no padding) of a UTF-8 description of at most 64 code points; MAY be empty. MUST NOT contain characters of Unicode category Cc, Cf, Zl or Zp (control, format such as bidi overrides and the byte-order mark, line and paragraph separators). A seal whose label breaks this rule is malformed. |
 | signature | base64url of an Ed25519 signature (64 bytes) |
 | salt | base64url of 16 random bytes |
 
 ### 2.1 Splitting and the base URL
 
-1. The seal part starts at the first match of `~qs[0-9].` in the scanned text. Everything before it
-   is the **raw base**. If the raw base ends in `#`, that `#` is removed.
+0. Scanners remove ASCII whitespace (space, tab, LF, CR, FF) from both ends of the scanned text,
+   and nothing else.
+1. The seal part starts at the first match of `~qs[0-9].` that comes after the first `#` in the
+   text. A `~qs` sequence before the first `#` is part of the URL, not a seal; text without `#`
+   has no seals. Everything before the seal part is the **raw base**. If the raw base ends in `#`,
+   that `#` is removed.
 2. Seals are split at each `~qs[0-9].`. A code MUST NOT carry two seals of the same format.
 3. The **canonical base** is the raw base with scheme and host lower-cased. Every other character
    (port, path, query, original fragment) is kept exactly as it stands.
 4. Issuers MUST NOT seal URLs that are not `https`, or that contain userinfo (`user@host`).
    Scanners MUST treat text whose raw base contains a character in U+0000–U+0020 or U+007F as
    "not a web address".
+5. In a sealed code the authority MUST be a plain host with an optional port: one or more labels
+   of `[a-z0-9]` and inner `-`, joined by `.`, at least two labels, no trailing dot, then
+   optionally `:` and 1–5 digits (compared case-insensitively). Internationalised names MUST be
+   written in their `xn--` form. A sealed code that breaks this rule is `INVALID`. This keeps the
+   host every implementation and every browser sees identical.
 
 ### 2.2 qs1 signature
 
@@ -135,7 +144,8 @@ Scanners check seals from strongest to weakest: `qs2` first, then `qs1`.
 | NOT_A_URL | Neutral |
 
 - Scanners MUST NOT open a red verdict automatically.
-- Scanners SHOULD warn about punycode (`xn--`) labels, plain `http`, and userinfo in URLs.
+- Scanners SHOULD warn about punycode (`xn--`) labels and non-ASCII hosts, plain `http`,
+  userinfo, and `\` or `%` in the host part of a URL.
 - Scanners SHOULD offer to read the verdict and label aloud.
 
 ## 5. Brand registry
@@ -158,6 +168,10 @@ registry operators MAY charge for.
   still need server-side checks.
 - **Quantum computers.** `qs1` (Ed25519) is deprecated by NIST after 2030. Issuers SHOULD move to
   `qs2` or dual seals, and set `pq=required` once their codes carry `qs2`.
+- **Parser differences.** Browsers follow the WHATWG URL standard, which differs from older URL
+  parsers (for example `\` is a path separator for `https`). Rules 2.1.0, 2.1.1 and 2.1.5 exist so
+  that a code cannot verify as one site and open another. Implementations SHOULD run the
+  differential fuzzer in `tools/fuzz_gen.py` against the reference verifier.
 - **Privacy.** Scanners fetch keys and manifests from the issuer domain. DNS-over-HTTPS and
   whole-batch manifests limit what the issuer learns.
 

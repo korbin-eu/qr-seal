@@ -34,6 +34,7 @@ import re
 import ssl
 import struct
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -86,9 +87,30 @@ def canonical(url: str) -> str:
     return urllib.parse.urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path, p.query, p.fragment))
 
 
+MAX_LABEL = 64
+HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+NETLOC_RE = re.compile(r"^([^:]+)(:[0-9]{1,5})?$")
+
+
+def _label(label: str) -> str:
+    """Labels are short plain text: no control, format (bidi) or line-separator characters."""
+    if len(label) > MAX_LABEL or any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in label):
+        raise ValueError("label not allowed")
+    return label
+
+
+def plain_host(netloc: str) -> str | None:
+    """The host if netloc is a plain ASCII domain name with an optional port, else None."""
+    m = NETLOC_RE.match(netloc.lower())
+    if not m or not HOST_RE.match(m.group(1)) or len(m.group(1)) > 253:
+        return None
+    return m.group(1)
+
+
 def parse(text: str):
     """Split scanned text into (base_url, [seal dicts]). Malformed seals get {"malformed": True}."""
-    m = SEAL_RE.search(text)
+    h = text.find("#")
+    m = SEAL_RE.search(text, h) if h >= 0 else None
     if not m:
         return text, []
     base, rest = text[:m.start()], text[m.start():]
@@ -103,11 +125,11 @@ def parse(text: str):
             if v == "1" and len(fields) == 4:
                 sel, exp, lab, sig = fields
                 seals.append({"v": "qs1", "selector": sel, "exp": exp,
-                              "label": ub64u(lab).decode(), "sig": ub64u(sig)})
+                              "label": _label(ub64u(lab).decode()), "sig": ub64u(sig)})
             elif v == "2" and len(fields) == 6:
                 sel, batch, idx, exp, lab, salt = fields
                 seals.append({"v": "qs2", "selector": sel, "batch": batch, "index": _ub36(idx),
-                              "exp": exp, "label": ub64u(lab).decode(), "salt": ub64u(salt)})
+                              "exp": exp, "label": _label(ub64u(lab).decode()), "salt": ub64u(salt)})
             elif v in "12":
                 seals.append({"v": "qs" + v, "malformed": True})
             else:
@@ -135,6 +157,8 @@ def _check_base(url: str) -> str:
     base = canonical(base)
     if not base.startswith("https://"):
         raise ValueError("only https:// URLs can be sealed")
+    if plain_host(urllib.parse.urlsplit(base).netloc) is None:
+        raise ValueError("the host must be a plain ASCII domain name (use the xn-- form for IDNs)")
     return base
 
 
@@ -151,6 +175,7 @@ def seal_url(url: str, key: Ed25519PrivateKey, selector: str, label: str = "",
     if any(s.get("v") == "qs1" for s in parse(url)[1]):
         raise ValueError("URL already has a qs1 seal")
     base = _check_base(url)
+    _label(label)
     exp = _b36(expires) if expires else "0"
     sig = key.sign(_msg1(base, selector, exp, label))
     text = url if parse(url)[1] else base
@@ -203,6 +228,7 @@ class Batch:
         if len(self.items) >= MAX_BATCH:
             raise ValueError(f"a batch holds at most {MAX_BATCH} codes")
         import os
+        _label(label)
         self.items.append((url, _check_base(url), label, salt if salt is not None else os.urandom(16)))
         return len(self.items) - 1
 
@@ -412,7 +438,7 @@ def verify(text: str, resolver: Resolver | None = None, brands: dict | None = No
     resolver = resolver or Resolver()
     brands = brands or {}
     now = now or time.time()
-    base, seals = parse(text.strip())
+    base, seals = parse(text.strip(" \t\n\r\f"))  # ASCII whitespace only, same in every implementation
     if re.search(r"[\x00-\x20\x7f]", base):
         return Result("NOT_A_URL", base)
     try:
@@ -425,8 +451,10 @@ def verify(text: str, resolver: Resolver | None = None, brands: dict | None = No
     warn = []
     if p.scheme == "http":
         warn.append("Connection is not encrypted (http)")
-    if any(lab.startswith("xn--") for lab in host.split(".")):
+    if not host.isascii() or any(lab.startswith("xn--") for lab in host.split(".")):
         warn.append(f"Address uses look-alike characters: {host}")
+    if "\\" in p.netloc or "%" in p.netloc:
+        warn.append("Address is written in an unusual way")
     if p.username or "@" in p.netloc:
         warn.append("Address hides its real destination (user@host)")
     if not seals:
@@ -441,6 +469,8 @@ def verify(text: str, resolver: Resolver | None = None, brands: dict | None = No
         base_c = canonical(base)
     except ValueError:
         return Result("INVALID", base, host, warnings=warn)
+    if plain_host(p.netloc) is None:
+        return Result("INVALID", base, host, warnings=warn + ["Sealed codes must use a plain domain name"])
 
     # strongest seal first: qs2 (post-quantum), then qs1
     order = sorted(seals, key=lambda s: s["v"], reverse=True)

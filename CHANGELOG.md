@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.1 — 2026-12-21
+
+Security hardening from an internal adversarial review. No change to the seal formats: every code
+sealed with 1.0 that a correct issuer could produce still verifies.
+
+- Seals are only recognised after the first `#`. Before, `https://site/~qs1.…` (no `#`) verified,
+  although a browser opens a different path.
+- Sealed codes must use a plain ASCII host (`xn--` form for internationalised names). Unicode,
+  `\` and `%` in the host now make a sealed code `INVALID`, and unsealed codes with them get a
+  warning.
+- Labels are limited to 64 characters and may not contain control, bidi-override, byte-order-mark
+  or line-separator characters, so a label cannot visually spoof the verdict.
+- Only ASCII whitespace is trimmed from scanned text, identically in Python and JavaScript.
+- Read-aloud is now opt-in, uses the device's best natural voice and calm plain sentences.
+- New: differential fuzzer (`tools/fuzz_gen.py` + `js/test/fuzz.mjs`) runs 20,000 mutated codes
+  through both verifiers on every push; they must agree, and no passing code may open another site.
+- Conformance vectors: 30 → 41 cases.
+
 ## 1.0.0 — 2026-12-21
 
 First stable release of the QR Seal standard and reference implementations.

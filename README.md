@@ -95,8 +95,59 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.0**: stable spec, Python and JavaScript reference implementations, 30 shared conformance
-vectors, post-quantum `qs2` seals, public verify site. See [CHANGELOG.md](CHANGELOG.md).
+**v1.0.1**: stable spec, Python and JavaScript reference implementations, 41 shared conformance
+vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
+verify site. See [CHANGELOG.md](CHANGELOG.md).
+
+## FAQ
+
+**My camera app already shows the domain. Why do I need this?**
+A domain alone doesn't tell you much: `voltway-support.com`, a URL shortener and a redirect all
+look plausible on a parking meter. A seal tells you who signed the code. It also works in the
+other direction: once people expect a seal on a meter or an invoice, a code without one stands out.
+
+**What if someone copies a genuine code?**
+A copy leads to the same genuine address, so there's nothing to gain. Single-use things like
+tickets still need a check on the server.
+
+**What if a scammer seals their own look-alike domain?**
+They can, and the scanner will say "Signed by voltway-support.com (brand not verified)" in amber
+instead of a green brand name. A seal proves who controls a domain. The brand registry is what
+ties a domain to a company.
+
+**Why put the seal in the `#fragment`?**
+Browsers never send the fragment to the server, and every camera app opens the URL as normal.
+Nothing breaks for people or websites that have never heard of QR Seal.
+
+**Why DNS for the keys, and not certificates or an app store?**
+Every organisation already controls its DNS, and DNS is how email proves who a sender is (DKIM).
+No certificate authority, no account and no fee are needed to start signing.
+
+**Does it work offline?**
+The scanner needs to look up the issuer's key once (DNS or HTTPS). Keys can be cached, so a
+scanner that has seen a domain before can check its `qs1` seals offline.
+
+**Quantum computers will break Ed25519. Isn't this dead on arrival?**
+That's why there are `qs2` seals: ML-DSA-44 (FIPS 204) signs a Merkle tree over a whole batch of
+codes. A `qs2` seal is even shorter than a classical one. Issuers can carry both, and set
+`pq=required` to block downgrades.
+
+**What does the issuer learn about who scans?**
+Only that someone fetched their key or batch file, the same as visiting their website. The live
+verifier uses DNS-over-HTTPS, and a batch file covers thousands of codes.
+
+**How is this different from signed QR codes like the EU COVID certificate?**
+Those put signed data inside the code, so they need a special app to read them. A QR Seal code
+is still an ordinary web link that every phone can open, with the proof added on.
+
+**How does Korbin make money?**
+Domain verification is free, forever. Brand verification (the green name) will be a small paid
+service, because checking that a domain belongs to a real company takes human work.
+
+**Can I try to break it?**
+Please do. Try to make the [live verifier](https://korbin-eu.github.io/qr-seal/) say
+"Verified: Korbin" for a link we didn't sign, and report what you find privately through
+[GitHub security advisories](https://github.com/korbin-eu/qr-seal/security/advisories/new).
 
 ## Verified brands
 

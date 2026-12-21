@@ -30,3 +30,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  differential-fuzz:
+    # The Python and JavaScript verifiers must agree on every input, and no passing code may open another site.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -e .
+      - run: cd js && npm ci
+      - run: python tools/fuzz_gen.py ${{ github.run_number }} 20000 fuzz-cases.json
+      - run: node js/test/fuzz.mjs fuzz-cases.json

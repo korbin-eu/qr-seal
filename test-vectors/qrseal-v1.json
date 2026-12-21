@@ -1,5 +1,5 @@
 {
- "spec": "QR Seal 1.0",
+ "spec": "QR Seal 1.0.1",
  "now": 1798761600,
  "trust": {
   "voltway.example": {
@@ -14,6 +14,9 @@
   "strict.example": {
    "qr1": "ed25519:CbXjT-zyLDSQAmcL8DP4ENDNVeobGd77k_Y1JUkhS3A",
    "_pq": "required"
+  },
+  "xn--vltway-0of.example": {
+   "qr1": "ed25519:vAkLxNC79UMOfUquXqAed8wcemryvLBPBkaj3n5jLoQ"
   }
  },
  "brands": {
@@ -31,7 +34,7 @@
     "size": 3,
     "exp": "u9pmo0",
     "root": "fD2Qe4dCMr1Ysy0a4lv8Iu2mg0iQyHZ7umpVXsAaNw8",
-    "sig": "rkscdTtVrpRAjbOQmEfzSrHr4ZCeRqqlOEBFar6gHrXfzJBjBhgAa-IXeKP1BWxXTEEnsgLnp0FmiG1LvsZ1vKI02Qvfwyv2NJJKNgAco1NuYsGnkXriFffdgh4q7US3SSeqgm5BHiy5Usu5A_wIP8z5FMP2n8SkXFPgJv7ztp041IKVGXUsfZQg-5zv5w43LT7RcTgfCJXAr_b764onyGmRjKU7xOQBS-d3QrEPY0WbFumGYxwmmTaNCIzDpH761JLzx3-_YaozLAMLjWVRZUDx7hILeSVKZEhvJ5zFpjpbEQaA5x6Yam1ZNueQdKud5SsSbOartInpWpp9Op3g1b_9CjYbW6u0HMv8iOjQu7-KPs_no5Fnb2lwnQ6ejeP3zj6ScFLZEKuarIQIy3quMm6uCB0Q5oOvp6hOGqimXy6M0Ztlj6iMbPeT8PnGH8xp0h6Qrech19okhrApAQpHWF2cfx7xyR1CGSss5earIHZPIObijY7MCYa_7Oaqf64t0WtESnMb1ae1xxSu_02sjg9rzcR7E4kUkWvNsPJODxflqPwMXOV7HmK8nvHI9WHEBX78lsZ8aEise1L9h-ZnOM-G9llII3nZyLo8ooWVBn1ufj1iCUqq-Yfqxzq6ZJNK5C2m7EhcYtqUi20L4W7omomYZzOAdaq7AGICPq_PywOAxiSwe6ztJ0Ewdfmz32024v85RyzzeZHeLNb6hefgMa5GKbh_kjpZznxyvutdmoEqPEjIx3boEcYSp20MsaWSz4ee0cWmEJXV_isk3M_ZtAh2skh3qW7mVHUkUkikPMnv-7PeodDdSDCAUnKLMo6Z6TNUBMlnQG-TzDajEZWo70bU3KpjYzkomtYJevWSHWk8AYpnU3ffFsx2Drp62bzFM5etsG3hZQUephJQZDkXYuXFuYTsKiFxhob8r_H-iTCItL7pl3LCXZncQ2-JD5WqVzwgjIuYWa8NYtvz28ZGrly_5WjNuG5bYHszFmFJJeL62PBF_rT5z_dM0Q05lunmsPdyOh-nUAXmhkYFh8hU9aAsv-NANFy2NngZtFEZLXyBpRWKhCCU0wKuRsz73pESVhnegDEf99FwWOz1sH1w6evQnVVkI7ZJjcq5jdOk8GZWnuR4jdL8l4Hpn5Ef87wrnT3w_1Chhy7BmDuJb-WefW7I2U_qxm3H14RMKYm_szbmF6rdW5kh9VhcjSaIOa7-QcWFotzn6orZiVVttrHeD0hloZpGQdQnB2AZ3RufIxtuXz9JmXalUtuYa9CyyzquF162I5C0NWQ7O8BN0fZRPP45sCWgA58E7knFQkjXfjSJLUO-pNHToVCzBb_QP896d55Zt_L4wzzh2RNN2FLnu8aw6GIrYSNKLQLcjupU04ZAyfBsGdEtbxnSVL0R6W0saMEQqo-zDjcqtyK_iIBfjQWXFBtrO0WjyNYUOaIfXu6udyCL2N7dYBaHTeBVH4DKgt3bAR5DDRQxeDiB99UEkpiUFmfCI0OgmKey1wqQK5b924rXWumZePJfK4jFDNCOlC57sYf8s7HgzKfxFZMWFbHHUVURP2pCyTZhkuZlXZSq-rJFsLcLJiurYhyFPkcE3cmpfUisKBUkE2jQ49XYrLvCbcxkH8sXBQ3J1dUN6MQtkEoyqCw99DMwLjYlfcz0C95GSozu3e1TEm7J7Xu6ftnQh4OCYMPk2LpqUqXp0f88MLd05A-_i3YxOv2CILjRs1MtDT-0_IG40RR1jojc_tfXLbBBiJFE2h_V12hjNwe6l3vWwJ5xZlKXZUaK3ZU1qnyQUJ8WgI51iu7yhYop-PiwS68niVpVNS9p7i-NWrlwB6vwYpzCwagDLn2_oi01D9T_AV5g3ZFQmqinABXaotlfeluJkfooCDWkZhoRxJdxFtvVGK7ARbeAn1oTuKYrNZn2irCeO5GEf8Jooz6jCjX4tOo4FCay0zHhOeOsFFus9XhcbxYb2tuNMWJ2s6m1eKdHUJY5GZgJJi21WC0FWwTSUIscxeox0xQwqhqbmoFZOLjk5WdnDFq9K8xbt1fHlL6JpVLCOecrAA03FOwEMMG6H8VR3L-lsmaU-sKZu-UOY4pY7R1Pi8p5PYtrf8DjeBMSvYJZBZR6DyTHy4hv-iULtw00RGl5WkigFWJqZGEwQfbmYjY6jkL0oPTpflr_wtJAYuFuRb6ZGRTBPvX_nLMrIpN-JeZKpIbMsrBW2ScQ_WzEYJ6osz1JM37kKABrSuC8oeLa96BpPZKTzfYIC9ebmOeMJSTjik6EXjEB4Xz0Zi4qTNiuvwK2NTwNYz8hevDqyvKXCL9a1XBOwvTai-7MiX0bS8mBNQwUHZM4kUns-2RJM0GK3VV9ZEjUoAAczAZeo0UyjrfcuPHh3gXjiE0xnik1mKxMd6HoWqVaiOcyE2YgNpUiNIRmhi-jxKtqrEMI4M2R6-WG2HpDbz68DYkwQprZmQVDSJC3c7RH6iKFuSiGxgOFAXdclzIZyMdLdzvHPOWP5FDagttexmUlN74gTVfy5ZnIRDcSaelXhAYSj6ULMi3KQi7Uti4Q3eMC8o8RfIP0-PzHKWWGp6BkMDbQTAdkFsh56Ik2TEJhPVbt1MDZZg82gOadWPEHBj-SGD002OX2_lB8GvnOqFJSmSvEU8OXMIp0_y4jIqZuPTFYvGAoiw5WLfdnltpVB7bqKXBxQVjJXKzRja2M1HiYbd2EPy5vCd_H4XA84mjsWLClHAiqjFz0MFX542KdHqf7qpJuOprT-4XGwT7AzJcuCbH2-NhobGKhqfE5TRlTDNZ_PzaNX83iTazyB3PW436Fu0NGkjl8O3JKQe-CknYTUQCAsQDHo3LmLhV8zm0-4Of-xllha32Pbmo3E_nG6gGnzuYuhFC58IRGNiqLAO_zhUQ5YQWaTxjvJ5V1wjNvcRsCHL5haPLr5qeuFUj0o1ZujNHAomu9xGeAbdQx3w-c_5xZQsJcVB5l2vW454sldO0FTL4ztTBr85QIx_M6vbD1FsyEAD3VJdMRbYQQm0hp3bvh8vDvRiWemexX1OGciWXN6zIr-vqZgdnV4tLdKE3Ebeaf-Cy0aKzWo4xh2KcZ2FlAEDeU2yq5_LXl-sqVtW8CCRATSE1gYneVp66vvdDe8PHyCAkUKTRCS1BvhrO6z9LU6CdaYWx3fYSMlJqdn6W6x8rX2-34_BF2hYaSmqLP0uAAAAAAAAAAAAAAAAAAABMjOEI",
+    "sig": "qjajQJ-8DblzM4Wh-bKYcrTZuDjJns7DWUxi_iSg5bl2R8JaKqkBtOpQILGViS9dMDWFIN86scWYVoUkHQHgwrjlBXRAeAZtZrroxW4cK9xwddt6VjEbQkSu9r9XL-VgyR1PjfcZYqde_S3dOPcvWapL-X5s6tY-wR4hOqMFRZtnBA14Hd_4DfJVz7VMj-8nM0sRX6xM-rDKRYwTU78fMGIwsownfxeK99IIH-AYOzmpJgWKh_AmhSU0z28Sm2sNGRFE7fZ_6ka2dVaBMiqr_Ya5g5Bq7uBMV9DF0E9CEIbKkuLGcsiCw0JeUAYgxR2gP39WKkoem8UqhxoqNijQJfCVVNtCqzyySIKo1uyO8jc3AKIMHJUk_sFg-eWxTwntCXWD8uUrjuida0KKmFun7zsfZ6arg97qcyInl-ugy_oX2GPKoUKsmuoVtfwtCxoF1IH7CWYc9OeedXR0lcpXpZUrR8D6u5liO55smeNSUBNb6U6dMcvIjS8uWxwWvqZS6rWv4OQegpjwCkSuyYu7NDfVn_Xj6Ix9MEJ076KDLarwqkfglfpbJ4ynTeIwkQ6zVDupCWXPJZ05PzSEGwFBRpoVcbO93_id6ZsmyaW-t_gQUPyOPC1ToEfS69IVB-1aJPrOwotED1BserDNBbZpJnqa5MMYBzeWHvOdkQiHkE9v8VzrZS9WS9VdK7ZM4yaC2KrMvDXHR1vSMNfQH4ph9-3uUspWskNIG9X4_2igaj1pbk1WxG-owdTjat-gO8il-em1S90VN_ojsyH-GZgEnsRnf55oJaNxefItwKfV4bOYNOuXXEyN6gKS-4Q7HRtmRzF9lB7k3LH5u32aNN8_GKA1Xhd_gddymelADRqp1VdGI3imBqjqekKAyPwgdeQOUd8bMJG-7x0NUSahrTVFr_JyqtScyWccg4qOdpo2cM8J8RFOi3ueUSc3f6Q4WyTW6IuwWlssHkLXsgv4JHMJLakwKPw-pXuW1eGNR3UZ05AxJMngqDAjG7ng7fFFtirlYA9JNtPttfwvWhdveJqbCFQVml0x7xLpWhw_OF3X3cF5IIstonwQ8JHfLGFGcC2DONvAooeGJO6kKMwsHkpRkpCBsh1Tjuad1I9ENjWGyW99_8r3idqKbSjI3oRSsRB7enJBZ2vnyJR1qToAukwhv1uwwMrkdPGhuLW2m8XzPGxgPt7ufIdLsccEsvtpv5XFAF3d2kOVWk4JvZmNDDaXwObFXsm0IxD8xkxkTcUn22qSg6BTIqkDhGinULgeOCq9ckRbOL5XtomJSeg16-n5xLJ1o27LlfjbJGjJ27gIGsurpFjRrhafAzST67vC3ByOVp9QGCVBsR9QG2DYO9TTSUtIb6SWfJaMkMfqZDKSiimS3tEwLzNv5s4xxcWRR_H-DepuRKUZJgw0SU36jbrp07CqqMHfHEpMN81Q9rukwzHJ8vN1K97a0jtZ3UH3uoX3lkXseMfGgAhqBz9dUJooqyupdlxtoXDezbIGHOWS7Gjk_XsRvNEaz5P2ku-Hx0oEz7g4aOnj1AjZMRYdXiTApWTUhHzl6KeYYSt1jL3hBFf0FskWo-rOoY7371nVZkKSqz1VYLmH8tzmcyeajam0HJYxwoioItHNj5wmZCMDat88xVEFBJrly1ijqsaJknxdhWlo4VysCvIR4q_FmmiPFSDiIiOd8w7YhyA9Xk3vc-zcoLUGz-kPXF1_ZNYwy3lVJDiRiNJpGULspuetKBZcd-yFbZS3YFS5k5DC3Urnipup_o0ziVVI1WKZcj1kFHjP0EzPayHMb8xtkrbJJv_IQXeezsPU27q5Ms19FF3mYurDaeNK90id0TzoUqKB6wuRn4S_JN5iq6hchykn22gWNAWBuOjCh3P5-TxxQe2EniJPXRGAtupCLnYMypSsR68-lG7ARyBfWY6Fd5ZBlKf3-wCES-WS4UwexQk3YTC8EFbAs1P1K0LATZrT3iWZO-muQ8roC2JYKAXScT2O-uTQjRPhNUPEjrZU8qpwQ5fUBn5BShiJd0AIEO_k3rcol2gXNMDJOBJrrQxc_zzlUhbO3Dzb9Cv7AyWVI9HcI2zcj-2OcMs3H9ibhonsq8W0q0wvPbubPO8z4-L9QdIAGSnQJGDanpjlrYZt0Xa-FCGdtnItLJ5YnblfK8UwSVzVqyer_x3-YDUYTJhDLLU3YxjpoXvozHf-L7k_90SSn8PRgXtWd8eQjH1tNiCJI0PEyoqlb7tNx3o_Jtb6YLOYaqcK0-ZqxK1KJ3NL68kVV1o_j1ae5pYp2XKubwhUAXgp_g7bSLVF7wKRFD0LmKmR31EQr7uRMfk8lVlB3R0MYb0_-ycMJysLlPf8CuavslfJ4yzigPndb0CjQ9AXgNqoqnImee_f3zzTOTD4WWCO64wxUzaKwwgRN3G8JikTP1_ZTghhGQ-HkGnY_TnvYN_iEbRV9_NppDLbBflIJBBIXRAyE6odbOSLtgOhKYFWCEfX2GEJT8Gycz9a7UeK9w3DtfJvoWDXLdH8hCw0ImxB1HlJYMl9uPK9fwcrz-nzIoFCcE8HJDVi2LPV3eymy-KqmLQ6PO7kP7uxHbxxX3hGd7nPLete_FAMEIB19avMi4-it-wB0zmNKkq1-4Qtf0MPif_--0JUuXmvLhI0bmqupM77yiDw9XI7T9t5qW0Yq3VuuexkCzZ_GTxQl00OVeHpGjhOipocDye-9LJOE9xxuzQjrpf2qvT9KctZYszHKhL_zttpu7y673Egt1RVm0cVUAm0BF22aupzI4CKwAIfRxUVK-M_3MLAiOS7wLuP9sCDRjT95NI0ShCpfUGEeFAl5WG0aAbhR1ihKzJKCOrS6A0RH1lNYwPze9eSZ2mPi3UzzAOPoNY-uxNDRTrKVJbFSCgjOtJwvaWONJLg6Wkj2CH3_3t1yAo8jqfXmnTCUO8E355dOuCzqYa2NVTgPIEE5yZ5YUMnH53iKbz5BvJ1PWextzcZGqit7YAnLtDj4VUNF5Nc-lmjLgRGtgHIhBG8iZcTN85iArkM9JoAxJmU1UdcuT_HSSi2KpxNQL1M0E094ausdaXU65SsYoIiUlKJTQSGwHY-8ZdW1LARm_ZsI_dRuXMXHSpMT1NWdnuMkZausLO4v9LV2Ovs-AEHDBAYSmBrc9DjBw0REis1PWBia3SIk7GyxcvZ7x4mWl5zucTg-QAAAAAAAAAAAAAAAAAAAAAAABciNT4",
     "leaves": [
      "ryx0Dl56gHo5axeWMT8coZfBOwYFkp8sZJOQOfUqYpE",
      "-n15vnjA5FDFclx_4PO8qg-nbxqYTDd0gjhQMWCF2rE",
@@ -46,7 +49,7 @@
     "size": 3,
     "exp": "u9pmo0",
     "root": "rln7LP_3T7c5wJxJl-nICqIvEMQP5sm2zi-7jP4PYjQ",
-    "sig": "dYdIenWZS-rgn0dPn27vG8zGHQRTAd854Le-n-ITN7jqZFKXDg-TdXkQ2_1hPVWDR0eY5WYBlvb6n4oxWlHkgDXVIehkXxyGo3WVhR6uv8u59BCuOC4LlLBzEu473jKkxR04bVbpzmyFDRPeolHslGVJde0cmKGB06oJMoR1hGPsxdvvKblqdd3HkeGuICRwQ2fWTlCceiH8AWh0wMVJ_YkiYg7TSSncqiqP1jK6unJxSbyKUiGwA4fF6OY2UBxxtOqoxRn1ApQU7FAYPW7EOjtUHIcC4efauCYQWBaLdxKsdMMZwjXGdwIWiIf6qm__fVFo4g1cvQ4NAjAp73E7zZzTHnNbCAF94ESZVLwpBy48fPhvFM3TZ4CF__Q4iDKFNMjQj9JVvKm3G3KOWB2xScVaoa2Z4FZt2S8o8CPtsv9tWjVkW5Nrr3tSuNW2vKJH1ALGpkTocWgoOTb5SvFkQo76ALBp1leiBJ2VZvuDRAwA-4kDoDAZ7fuueK7vRG188_XkkyYOC-zE-L1kGlV-hkW_Chj9OUktO9X9lMdu-JA64Vn9I34j9vkTuKPEjKV1vKzS86UM1eN_gGRuxvEKeQIdNvbm9aEAf71nfxGAw9jGMSFABZf40YnCX4UJ-37sTrAQDwL1HpdIZ68aqInLuDsDNLPFqTzriS7ItT0Z2Byeb326RYUZC9-QyeG3rXIUWP8zqf0A1cH7vUPeqxCCrI1WEUHkAhnCl5yiIpFZ-iQiLRyzV3VtXsqglzNizTlLF36Y49duuFA3Nu6YSPrMnyCv9bLr7xXIfR3XhMMbWd0ovtKv_a67aT1WFTlt_2VbOe5j74nD-ajoQABMsrp-9hOCDpMZIRKeXsa8Hp-kZRHLPzZZ0mUOeJ0cTE7jkoMeQqBR08XMLN_dRZU2KluOs4VNzFiN4hCMplwlu6WRrxyX8Rmr6J1Ly3ILOh4KSkY6BgV4Fbl7Voam2H33oe2YzBDWoCAY9zZTLWtILe64sZgdxYDk7mr0RcpY_no4r5p4TBERuQcNMvjE7mSASO_FxeTiAv2nim8nqNsUwEvEnDYrtvV6459cFqDTf605dJjVXZrHjRIZKA5dV3pEY_xy4kb7DNmzpsMMtOMYN5PonNI_J5O_HkMZ0Hbnia0KK1UdPTQCvkK3mtFTfvn6vbhbyxX9wJDEyThOzryy01wps5oMu02KtdDhCVz8Jg1I1vZM3RhXV-d6er5a9eFCWcjX3bNR0KLtfEAP7ByZMp8azRnXEYTtD2qnoKHoH2NS4qT2MHFkXkOOlgCJKzuzkYQw02bVhrd53oo8_odqLTN5X0f29g8YZnUe8eI6uwjJ1HKvYoJs5h6mN1sAC0_e6SgXuDBB4L2GA8-OTuxFhSQ20vpnVcuV_4DiM6u-TqGT0GzEkhc0AAo4lTMJZL0nDOKsJv4Kn5rWIAkfD0Oscqiq500fwvwNn7GU85LFsco6HmUHzOzTIGnnr7cc8X6mM2vpg0svRhhevBEk88vbp8MuZ9fWjUO7d9JhCFhiJzkWYOobJz6DXSjI3wQ-PsHqpkFKDjaCFgUJQc0OBh8zpg9HAR9VCnRoL_1xQHnPm1R_if7cmK81d7Q050VjvE4DM0IYX-T5kGCaywIWPcZExQB9bl-nxTdB-KWChtXwkVtFXcF0l-pm0nF9mvlzvc40ec9p0qWQ5pzANeKySnhRejOCVojCXFLBUNmNBDldyOhgIt800ikvSyLOoHUTF5xbzKQ5W4VPURgXNbt1iLVIGgziraU_SQk-9NoOtABRs2OLyK_AP1BK68tyOB3mVSf-sWYDvMXtfXL8KUx6MRBS7fPoTG81rGaT2fuji2rNAh3WSkBMrFr8nsQfSYTabQteUXohUeV0daL87eSfxcbgZDSpwRvyf3sT1ycu5xli-Xi8W-HdMcIHO64PeMiUrQU3eE3CzRiItbDd7IKPCdfNPPG_8GVdikxfy8ZWswmy3PtI_78Ie7ADyzTSTYVxcA88nq1czVg393WsdNpnCZBjkmBWuWmLNH96ZzKjyaOm_w8__EVD8KS1dXn8bALWcOfKkNFTPVzHWF6QlfwrcyVfkz0Gyx1BNDTIpNE53m0XPpTIrOTuF3_vaC0YSJdnHKOSYRa7Hw5LXo_QOxL89wxEw9tLNMsia_BdcPrOLcDeedkK_MEzN22ckFreICHimnSz-hEe1Ts725AF7j2lVtztc3Q6UKYSHgfqCSNwyloHeB1OSZeu07vrAYFIBdfXXNO-6CT4zWFna4Fm250Pm8INTiOxTjPxHD17rrx3Qi94A7ZoHZc0DnRKrkzn9JHtCeIepxy1PcS0saAdADtPMvv8qm1_OqgRqUQlJIfY7SkD_gVcLxsqfg8rDi_knqtoNBtCKk2ZKbYE12c30Uy0lU8YjGY6V7JKBp8-gGeogsPCAZMssBHFgEwQynPC0pQrfVoZ0L_gRUpVZ7mrbLuasqTzCQ7L5HIOKhJ4eeWfLVYHX_IyEHzEd9hMeH5J1C4y4TRs7cP6Kme-Kk5wPKh9f2LKpzyJAagdjHcQnFfRSZNfpVs3VPnKEtPUoFV9zJjRhBWdSfq3-2QX5rrkIadGjOQt0hH8oU6fyDd1JUS4vDznlfaOwkOZPEVXxerG2Z7iL4OlTYh3DppPUKVX_xLRUqnVS5fSrMLlabYc6z2bEvwuc92TkbFYuAPDs7wMXjJYVJItIfpBzd9GYL2iyVWGz6qvJO3oCQr_MWAXqxHunxfbCkAYAIwJ0Y-JlhX3yDwcy8ZjVVxyvP41zD_EkU8OccD0B5MJpikWY0IrO-XLCnmRSuNe2E-UFwVL55c9j3UQUcMxMFLjQoJ8kcrffC7wRuS52kCTf_z-7bf8bGNlhHNFaVt2kDTv3wxehYiFW_Rd14zYmcShR3Wp3SlBfT9Ebvn_FxJzfBhg1mXFGALmhnleAXeq65sDDI4a1tdrJCR6neYG1TisGEZjcE6ytVO2i_j3GB8M3aRmDxgFx1dNiAHw-RZgSP3sGBrysjkw0-iIb8y7BQz9pXNgn9sJmhfX1k7xCXhcEodT7DkUMUhdDCw899Z3JnC8v2F_bF0An2Xf81LAdVXobOG9xdTwXF0zktqJ41VU_jkZHThDTVBaaHiBiJ6fq6_J3fj7AAQRHyAnOzw-SGJnjI-nzM39DA0tMjU4OzxdanGQmcrL1dv_Lj1hY2lucHqhrbvA6uz5_wAAAAAAAAAAABMlN0c",
+    "sig": "CSS0nF9H1Q3AcUgazDjqNTnOK472AlVQBRFRRE0Rt84Djs0giFia2-iNo-zQ4Fn5mZ2EIK3mfzG8LgqApu6VbIU2RGxKrI-TuorKrqbSrVgLlsHx6A843XbyQ7qQAI2W5r_sfm0tL1kVzD3-wG21GneMb-_79chWOkR53B-faaLUiIRu38cNuXFg10OBTHMGiQgG9IoRWhMEVV0EA4LlUbpyDD6RFF7mFBJ8-e-ClVG-lcj5ktIoOZI9U8L41IbZO-EOkkGsxSJVkXbyv28YEXkC3LTt-gDVooJeyOlutQhcFhaf6iznVQ7s-N-ymkqgyPV-wonIa6LWrTlqAMPASrlGyfEzqi1_9LvPNk8fp3l9cfiDXSedNmHn0ZHTByTBPoIz3ji8Q4T9JWKsG3NC7EJnKCveB-NUqu_D-YcaZBnBWxra_iNA_eRSn4wUmSFCc5Xr1k4BSnZnh0QWqvD_S4wZl7JzbPU4UWKzjTwoX651zLNM6vJayccdUhgrkOCDo9yORl4WsDUXm73orVp2o-g_SCwp9E3srpD2wmKw-OZSb1Ry2W8Qng4FUh8PVmA9QJaB6KZkS98RYYQcqhkclRu76_1x2e30XLre3OSQUC9uQOriWdJYU_glpI9bLXt5nDsm0w9i6emxgjeBV3ByD_nx3HL7G8Arbr_wIzVavnhLnRHq_54tBCDOyrrbV8FpEc02wFX6NM3OAI7gzkAtzl6CsUYcwH7EhdMAgN2hycGg-XcdfRucBPtDDkOSPwh6w4fWKOZrfz98JeIfAaMUKKcEk_T5zW_U1eVeyfJJgBu0uW59rV9Lqd2AxKbMn24so7FAspedhqfryKCNoomufN30adkpDb3T2QGRXbV1jYYkeK560lpYK3268UldJSwtbjbRHMbAQUZZhCFQm_YbniYE8L_ntYLROX7VaOyExD-cjEdjBlfENFHLU3BS5JZo6msECeZPTnqnRlGl1MXvU_hSWo65udJvexcn_7bOnlchmSAOO5kpvvlbZjrTTjjouORicG31lV4Bua0NZ4Y6UZemLJnHNfBrjWaHejbLkMOTGvEw0SYGD07po2Hp2AMemgld6-g6UmRs7hHJdeqOqxATJSX6d_n_ogFoOZ6Qa07lzRGSOuKIOkKZNnLB-QwLafhlgMAVN3uIlx6K1-XJEFBn9eM3KDmddj86tVfSp7qxVr70OP7eTKCIAWv5rPFUppX8qgq7nbZBURzaHVnzwRs-qDmVfYibcKlGPAQEiQOqsq1psJK3tvrywRenay2_HALZZa7kwx1M-RNaPy3-v-2KPcgqQYz_PTyHL9C6lm48Kv_tXKUskw8QZskbbeV9g1YBSfvuWprsI6lPQy22oTkU7ywNqojqtbyPIsUtxaMzEBmVj17Lnfd_mmWVvzjFUT2wpOFFoEhoNscc-QFt2v38Qw4pBK03nWOWwlqG0L_dynmBiuKj3gy8lCl09hq08nRDMZOIdbaHlq2RnSa0jX05MP0wcmd2oPiY9m7HyMerRVjWhQ5O8PTu6O0ldtiuBaxIN1Yfi5YzP5QFSOLicssxf3nuEriI-RssRnnrgpVp427Tpd1l9pBI6IEQAsrTjsSlqWDpzbfbms-uAAWEuGHP9OsCOGlWhTCEmpUh1jtyp7SCY7Z-vk_5XPC0n3kGhdlJLu9GWIcmy_T4Yysf8gjjGEhIFibjpO_Z1U9gLlrC4AaswqhpxNJslnA7cNyuVc7e_p4IOrDfYR-CPQUbCLy_UvjDHm4umnoUi_fvu8l7d3MT11qegipZYWx_getDg4KXQVocpeZw_KYI7237PA2ltaCa2K1Ei62hxCPlboNXfVJfwboM1ZLjhcWUs18BhklN6xg_k-SutLuOdXO03ZlCOj8jI---Pct-yI-Ra-3bi6eXY3QeeoC3U628ycpILbmMDuJHwyVZypz0Hec_HEJgCQLiDY6FrfxqsQW8NHBIy2g1KgBDI6lfdrUXRGnkBS4MIJxF-iiqU3YYc0SxQDrzEqUXuMz08JnNI2zoT7742jUVyuXL2_AhQiy1xcd6--E1v1gN9V9qlDzfpH1NqDoMMHjvzJe5Idu1cY3veqBew4aUbnQ7_lOaSoVFZn8zA5NNo2dyO8-MEllFldp_Apk2nsEDNs6i16fJdtcZBjeysQV80PUvlwlkiBNBhnrjLBChYPqrt69H5PBMN92h0mJ8QtzLpGTizuvH2FK2a1He-WCHpY3c-9RzKeYLIf6t89oxW5OfnSrKxPjXz0CAsqunnUmN9KC1ykwhnjH-XS6dor11XF0wNv29BJXTi_vl5qSfqHzLGT4NZ_BxzUs02_x-W8zRZCG5A2XUjUCCnJQUjLcqxHI64MlbQob00OvWMWGANZwihqLkTDqE9YGtvVItH4dpXuWGBvQm8j68-NELN34DMIlnN9Coivtqe84WaEftNGJTIAd2jkOmUehx-mZ6rf_UGcQfHfTIJ-jRcy1gBBREwubXvOhxMRjzI0E7gXXZ3an-TKAjBN_NLFtSu6Q9Csj254u5FYWcFTZMy_vCRXTu0cwJorxyfeFtZ7kaClVTdTkqnc6bH9meWit8cuTg99DBWCNtP8C0XXr8FJqM99v4y7TaYfp6tyhMPxUU-xlLL_B1i3zCDoI-KfaYzaAnFi6HBblcneWHIAl3im-1nPIa_1sQ5wfeMFApgxBBr5ISiadRSpnaayLKIHkZQR-6C8p3zGbNSvhO6Z3GFCP7QKmA_FuudgPP1xQ8SBDMFD3xTq86hEKVGyJoYeHdiAAodkeSiPBY2BY6hlAx89jka-9pAH-uhlv4sum4Y1FaWqD2M3kd7_iXk2OhgkqNmfJBiSoIkFMZCNfAgS-ZE-sSe9dPLZP9sDFrAKfyIrBs1a_o1UeFVWdCRsrvi5cOabYQT13E3bdtekiqzfBiUMekX8DAkpaLGMIcetXp-hWkFMy2R4jVnTQm9WaR0HuCXHrqJRlHiU1LeqGykwD_yshzJOz_3KpuoEUSPvUiBaKlwdlm9qxbRGa1O5PQyEHbG6pw1pAxaIKXt58vctbgCwO4u6Rgz5APq_vtPxxezFjhGAU_yJ89-vBdaFki-BOx4inTFc0vox04uCrQa3jW5TEDKC0uNT98f7zu_QISKCo6S1Ftqa_G5-rzAAQFJzNBRUlmo77Cxtbe5vwAARooPElSV2CKqLfA3OLwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAsZKjo",
     "leaves": [
      "9VC9h9JkmsdKeN-SjiBPlOsK4so2hzqJ8U5-D6BOpBQ",
      "zZVMA0kwubq7JqqgkkcIncenp0LWghnkzdmnwMiI4yA",
@@ -444,6 +447,149 @@
     "label": "",
     "brand": "",
     "url": "https://voltway.example/p/s2?sn=VEC0",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "seal outside the fragment is not a seal",
+   "input": "https://parking.voltway.example/pay?meter=4411~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "UNSEALED",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "unicode look-alike host, unsealed, warns",
+   "input": "https://vοltway.example/login",
+   "expect": {
+    "status": "UNSEALED",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://vοltway.example/login",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "sealed code with a unicode host is invalid",
+   "input": "https://vοltway.example/login#~qs1.qr1.0.Vm9sdHdheSBsb2dpbg.rCrZhR4haG-xEKMS0-Yt859Vvg30NuzKv0NfBkFKz6s0Jb1zpmRvCKgTu6kola2tSIMENFP0Hb9gqEnoJ98oAA",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://vοltway.example/login",
+    "warnings": 2
+   }
+  },
+  {
+   "name": "sealed code with a backslash in the host is invalid",
+   "input": "https://voltway.example\\.evil.example/#~qs1.qr1.0.eA.3lrO6J3JFGw-oxx8d8sGIFaLdm5kLoZUcQwVedXzrtXm_HMghYOWvWoBd6-KpdU-QuPgY2d7LK9fM97AObuUBg",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example\\.evil.example/",
+    "warnings": 2
+   }
+  },
+  {
+   "name": "sealed code with a percent sign in the host is invalid",
+   "input": "https://voltway%2eexample/#~qs1.qr1.0.eA.SBhp6zYcvJucyhzULgVaKscO7cTLQAHh_JegEFyxcgjVMF7tnRbY8GFxslXyRxwZNxZg61xtD0hxxhVoZgb0Cw",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway%2eexample/",
+    "warnings": 2
+   }
+  },
+  {
+   "name": "label with a right-to-left override is rejected",
+   "input": "https://voltway.example/b#~qs1.qr1.0.4oCubmlnb2wgdG51b2NjYQ.sDVcDWsADKuB3zAabDAKhBSKP7cbdeOx39cWL1SatEhIWJ4_iir5e8bRAHIn5dzZWaydeGdXcdCUfbIVa_HvCQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/b",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "label with a line break is rejected",
+   "input": "https://voltway.example/b#~qs1.qr1.0.UGF5IGhlcmUKT2ZmaWNpYWw.L6dIxWMnqHkP54bJKvPL0Ug7HCt0THKOIXXDKPNmKpNwb12FXPjOe8f7EPFG22GwyWIGmO4a_cZ-PdNaArqzCQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/b",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "label with a byte-order mark is rejected",
+   "input": "https://voltway.example/b#~qs1.qr1.0.77u_Vm9sdHdheQ.cSiLGQAduORiu01FIUSzXVpYLP4Bxy-dTPp2WskX00nWP-mgPQXHdqelTAT7gf8PigXtBBsNXO4T8UEwoXLRDg",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/b",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "label longer than 64 characters is rejected",
+   "input": "https://voltway.example/b#~qs1.qr1.0.eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg.bpMZGozQpjduapjGP4YAZEUxcw03g9lgAxRYyIqp-cL9MUvWLla9qxzXhBuazzZND1xF1EJCJSEXeCDgCwwUBQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/b",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "leading byte-order mark is not trimmed",
+   "input": "﻿https://parking.voltway.example/pay?meter=4411#~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "NOT_A_URL",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "﻿https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "label of exactly 64 characters is fine",
+   "input": "https://voltway.example/b#~qs1.qr1.0.eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eA.pgpitrLVuaQPKEyf9J1xOrLTUa6KQvHmN0XSZ39uD8GAv_ywDMaf78E8tWoH4hm_TFGHEOaKmIk6PB1zGJ0pDA",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/b",
     "warnings": 0
    }
   }

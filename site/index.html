@@ -87,7 +87,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <main class="w">
 <div class="hero">
  <div>
-  <div class="mono">Open standard · <span class="acc">v1.0</span> · MIT</div>
+  <div class="mono">Open standard · <span class="acc">v1.0.1</span> · MIT</div>
   <h1>QR Seal</h1>
   <p class="lead">Verifiable QR codes that still work in every camera app. See who made a code before you open it.</p>
   <div class="ctas"><button class="btn gold" data-scan>Scan a code</button><a class="btn ghost" href="https://github.com/korbin-eu/qr-seal">View on GitHub</a></div>
@@ -148,7 +148,7 @@ qrseal batch urls.csv --domain example.com --id launch --dual qr1 -o out/</pre>
 
 <section><div class="w two">
  <div><div class="mono">For scanner apps</div><h2>Add verification in one call.</h2>
-  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 30 conformance vectors. Audited noble cryptography only.</p></div>
+  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 41 conformance vectors, and a differential fuzzer checks they agree on every push. Built on the open-source noble cryptography libraries.</p></div>
  <pre><b>npm install qrseal</b>
 
 import { verify } from 'qrseal';

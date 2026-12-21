@@ -6,3 +6,4 @@ dist/
 *.pem
 js/node_modules/
 js/dist/
+fuzz-cases.json

@@ -6,7 +6,7 @@ import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
 import { sha256 } from '@noble/hashes/sha2';
 
 const enc = new TextEncoder();
-const dec = new TextDecoder('utf-8', { fatal: true });
+const dec = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const SEAL_RE = /~qs([0-9])\./;
 const ID_RE = /^[a-z0-9-]{1,32}$/;
 export const ALGS = { qs1: new Set(['ed25519']), qs2: new Set(['ml-dsa-44']) };
@@ -74,8 +74,24 @@ export function canonical(url) {
   return out;
 }
 
+export const MAX_LABEL = 64;
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+/** Labels are short plain text: no control, format (bidi) or line-separator characters. */
+function checkLabel(label) {
+  if ([...label].length > MAX_LABEL || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(label)) throw new Error('label not allowed');
+  return label;
+}
+/** The host if netloc is a plain ASCII domain name with an optional port, else null. */
+export function plainHost(netloc) {
+  const m = /^([^:]+)(:[0-9]{1,5})?$/.exec(netloc.toLowerCase());
+  return m && HOST_RE.test(m[1]) && m[1].length <= 253 ? m[1] : null;
+}
+
 export function parse(text) {
-  const m = SEAL_RE.exec(text);
+  const h = text.indexOf('#');
+  const re = new RegExp(SEAL_RE.source, 'g');
+  re.lastIndex = h;
+  const m = h >= 0 ? re.exec(text) : null;
   if (!m) return { base: text, seals: [] };
   let base = text.slice(0, m.index);
   const rest = text.slice(m.index);
@@ -86,10 +102,10 @@ export function parse(text) {
     const v = part[3], f = part.slice(5).split('.');
     try {
       if (v === '1' && f.length === 4) {
-        seals.push({ v: 'qs1', selector: f[0], exp: f[1], label: dec.decode(ub64u(f[2])), sig: ub64u(f[3]) });
+        seals.push({ v: 'qs1', selector: f[0], exp: f[1], label: checkLabel(dec.decode(ub64u(f[2]))), sig: ub64u(f[3]) });
       } else if (v === '2' && f.length === 6) {
         seals.push({ v: 'qs2', selector: f[0], batch: f[1], index: ub36(f[2]), exp: f[3],
-          label: dec.decode(ub64u(f[4])), salt: ub64u(f[5]) });
+          label: checkLabel(dec.decode(ub64u(f[4]))), salt: ub64u(f[5]) });
       } else if (v === '1' || v === '2') seals.push({ v: 'qs' + v, malformed: true });
       else seals.push({ v: 'qs' + v, unknown: true });
     } catch { seals.push({ v: 'qs' + v, malformed: true }); }
@@ -244,14 +260,15 @@ async function verifyQs2(seal, base, ki, resolver) {
 
 /** Verify scanned text. Returns { status, url, signer, brand, label, seal, postQuantum, warnings, headline, spoken, safeToOpen }. */
 export async function verify(text, { resolver = new Resolver(), brands = {}, now = Date.now() / 1000 } = {}) {
-  const { base, seals } = parse(text.trim());
+  const { base, seals } = parse(text.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, '')); // ASCII whitespace only, same in every implementation
   if (/[\x00-\x20\x7f]/.test(base)) return result('NOT_A_URL', base);
   const p = urlsplit(base);
   const host = hostname(p.netloc);
   if (!['http', 'https'].includes(p.scheme) || !host) return result('NOT_A_URL', base);
   const warn = [];
   if (p.scheme === 'http') warn.push('Connection is not encrypted (http)');
-  if (host.split('.').some((l) => l.startsWith('xn--'))) warn.push(`Address uses look-alike characters: ${host}`);
+  if (/[^\x00-\x7f]/.test(host) || host.split('.').some((l) => l.startsWith('xn--'))) warn.push(`Address uses look-alike characters: ${host}`);
+  if (/[\\%]/.test(p.netloc)) warn.push('Address is written in an unusual way');
   if (p.netloc.includes('@')) warn.push('Address hides its real destination (user@host)');
   if (!seals.length) return result('UNSEALED', base, { host, warnings: warn });
   const known = seals.filter((s) => !s.unknown);
@@ -260,6 +277,7 @@ export async function verify(text, { resolver = new Resolver(), brands = {}, now
     return result('INVALID', base, { host, warnings: [...warn, 'Seal is malformed'] });
   let baseC;
   try { baseC = canonical(base); } catch { return result('INVALID', base, { host, warnings: warn }); }
+  if (!plainHost(p.netloc)) return result('INVALID', base, { host, warnings: [...warn, 'Sealed codes must use a plain domain name'] });
   const order = [...known].sort((a, b) => (a.v < b.v ? 1 : -1));
   let last = null;
   for (const seal of order) {

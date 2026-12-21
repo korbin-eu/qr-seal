@@ -4,7 +4,7 @@ import json, hashlib
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
-from qrseal.core import Batch, Resolver, seal_url, verify, public_b64
+from qrseal.core import Batch, Resolver, seal_url, verify, public_b64, b64u, _msg1
 
 seed = lambda s: hashlib.sha256(s.encode()).digest()
 ed = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-ed25519"))
@@ -31,6 +31,15 @@ manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged}}
 R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged}, use_network=False)
 
 U = "https://parking.voltway.example/pay?meter=4411"
+
+
+def raw_seal(base, key, sel, label="", exp="0"):
+    """Signs without the issuer-side checks, to build hostile inputs a real issuer would refuse."""
+    sig = key.sign(_msg1(base, sel, exp, label))
+    return base + "#~qs1." + ".".join([sel, exp, b64u(label.encode()), b64u(sig)])
+
+
+trust["xn--vltway-0of.example"] = {"qr1": "ed25519:" + public_b64(other)}
 genuine = seal_url(U, ed, "qr1", "Parking payment, meter 4411", NOW + 3600)
 cases = [
     ("qs1 genuine (subdomain, key on parent)", genuine),
@@ -63,6 +72,18 @@ cases = [
     ("future qs3 seal is skipped when qs1 is present", seal_url("https://voltway.example/f", ed, "qr1", "x") + "~qs3.zz.whatever"),
     ("only an unknown future seal fails closed", "https://voltway.example/f#~qs3.zz.whatever"),
     ("qs2 manifest root re-signed by attacker key is rejected", pq_urls[0].replace("vec-2027", "vec-forged")),
+    # 1.0.1 hardening
+    ("seal outside the fragment is not a seal", genuine.replace("#~qs1.", "~qs1.")),
+    ("unicode look-alike host, unsealed, warns", "https://vοltway.example/login"),
+    ("sealed code with a unicode host is invalid", raw_seal("https://vοltway.example/login", other, "qr1", "Voltway login")),
+    ("sealed code with a backslash in the host is invalid", raw_seal("https://voltway.example\\.evil.example/", ed, "qr1", "x")),
+    ("sealed code with a percent sign in the host is invalid", raw_seal("https://voltway%2eexample/", ed, "qr1", "x")),
+    ("label with a right-to-left override is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "\u202enigol tnuocca")),
+    ("label with a line break is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "Pay here\nOfficial")),
+    ("label with a byte-order mark is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "\ufeffVoltway")),
+    ("label longer than 64 characters is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 65)),
+    ("leading byte-order mark is not trimmed", "\ufeff" + genuine),
+    ("label of exactly 64 characters is fine", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 64)),
 ]
 out = []
 for name, text in cases:
@@ -70,7 +91,7 @@ for name, text in cases:
     out.append({"name": name, "input": text,
                 "expect": {"status": r.status, "seal": r.seal, "signer": r.signer, "label": r.label,
                            "brand": r.brand, "url": r.url, "warnings": len(r.warnings)}})
-doc = {"spec": "QR Seal 1.0", "now": NOW, "trust": trust, "brands": brands, "manifests": manifests,
+doc = {"spec": "QR Seal 1.0.1", "now": NOW, "trust": trust, "brands": brands, "manifests": manifests,
        "note": "Implementations MUST produce the expected status for every case. "
                "Use 'trust' as the key store and 'manifests' as published batch manifests; no network.",
        "cases": out}
