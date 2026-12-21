@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from cryptography.hazmat.primitives import serialization as s
-from .core import alg_of, new_key, new_pq_key, public_b64
+from .core import ID_RE, HOST_RE, alg_of, new_key, new_pq_key, public_b64
 
 HOME = Path(os.environ.get("QRSEAL_HOME", Path.home() / ".qrseal"))
 
@@ -23,19 +23,27 @@ def save_json(name, obj):
     _p(name).write_text(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
+def _key_path(domain: str, selector: str) -> Path:
+    """Key file for a domain and selector. Both are validated so a name can never leave the key folder."""
+    domain = domain.lower()
+    if not HOST_RE.match(domain) or not ID_RE.match(selector):
+        raise ValueError("invalid domain or selector")
+    return _p("keys") / f"{domain}__{selector}.pem"
+
+
 def keygen(domain: str, selector: str, pq: bool = False):
+    path = _key_path(domain, selector)
     key = new_pq_key() if pq else new_key()
     kd = _p("keys")
     kd.mkdir(exist_ok=True)
     pem = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption())
-    path = kd / f"{domain}__{selector}.pem"
     path.write_bytes(pem)
     os.chmod(path, 0o600)
     return key
 
 
 def load_key(domain: str, selector: str):
-    return s.load_pem_private_key((_p("keys") / f"{domain}__{selector}.pem").read_bytes(), None)
+    return s.load_pem_private_key(_key_path(domain, selector).read_bytes(), None)
 
 
 def list_keys():

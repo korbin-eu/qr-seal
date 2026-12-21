@@ -84,9 +84,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, (STATIC / "studio.html").read_bytes(), "text/html; charset=utf-8")
         if p == "/scan":
             return self._send(200, (STATIC / "scan.html").read_bytes(), "text/html; charset=utf-8")
-        if p.startswith("/static/") and "/.." not in p:
-            f = STATIC / p[len("/static/"):]
-            if f.is_file():
+        if p.startswith("/static/"):
+            f = (STATIC / p[len("/static/"):].lstrip("/")).resolve()
+            if f.is_relative_to(STATIC.resolve()) and f.is_file():
                 ct = {"js": "text/javascript", "css": "text/css", "woff2": "font/woff2"}.get(f.suffix[1:], "application/octet-stream")
                 return self._send(200, f.read_bytes(), ct + "; charset=utf-8")
         if p == "/api/demos":
@@ -126,6 +126,8 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/make":
                 d = json.loads(raw)
                 dom, sel = d["key"].split("|")
+                if (dom, sel) not in set(store.list_keys()):
+                    raise ValueError("unknown key")
                 exp = int(time.time() + float(d["days"]) * 86400) if d.get("days") else None
                 sealed = seal_url(d["url"], store.load_key(dom, sel), sel, d.get("label", ""), exp)
                 png = qr_png(sealed, f"Sealed · {dom}")

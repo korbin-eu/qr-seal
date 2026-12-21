@@ -28,5 +28,22 @@ for (const c of doc.cases.filter((c) => ['qs1 genuine (subdomain, key on parent)
   const ok = r.status === want && (want !== 'VERIFIED' || r.keySource === 'dns');
   if (!ok) { fails++; console.log('FAIL', c.name, r.status, r.keySource, want); }
 }
-console.log(`dns: ${4 - fails}/4 passed`);
+// Several key records under one name fail closed; a DNS error gives UNAVAILABLE without falling back.
+const genuine = doc.cases.find((c) => c.name === 'qs1 genuine (subdomain, key on parent)').input;
+const two = new Resolver({ fetchImpl: async (url) => {
+  const name = new URL(url).searchParams.get('name');
+  if (name === 'qr1._qrseal.voltway.example') return { ok: true, json: async () => ({ Status: 0, Answer: [
+    { name, type: 16, data: chunk(dnsAnswers[name]) }, { name, type: 16, data: chunk(`v=QRS1; k=ed25519; p=${pq.slice(0, 43)}`) }] }) };
+  return { ok: true, json: async () => ({ Status: 3 }) };
+} });
+const r2 = await verify(genuine, { resolver: two, brands: doc.brands, now: doc.now });
+if (r2.status !== 'NO_KEY') { fails++; console.log('FAIL two records', r2.status); }
+let wellKnownHit = false;
+const servfail = new Resolver({ fetchImpl: async (url) => {
+  if (new URL(url).hostname !== 'cloudflare-dns.com') { wellKnownHit = true; return { ok: false, status: 404, json: async () => ({}) }; }
+  return { ok: true, json: async () => ({ Status: 2 }) };
+} });
+const r3 = await verify(genuine, { resolver: servfail, brands: doc.brands, now: doc.now });
+if (r3.status !== 'UNAVAILABLE' || wellKnownHit) { fails++; console.log('FAIL servfail', r3.status, wellKnownHit); }
+console.log(`dns: ${6 - fails}/6 passed`);
 if (fails) process.exit(1);

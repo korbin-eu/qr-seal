@@ -73,9 +73,10 @@ def _b36(n: int) -> str:
     return out or "0"
 
 
-def _ub36(s: str) -> int:
-    if not re.fullmatch(r"[0-9a-z]{1,12}", s):
-        raise ValueError("not base36")
+def _ub36(s: str, max_len: int = 8) -> int:
+    """Base36 number in its one canonical form: no leading zeros, at most max_len digits."""
+    if not re.fullmatch(r"0|[1-9a-z][0-9a-z]{0,%d}" % (max_len - 1), s):
+        raise ValueError("not canonical base36")
     return int(s, 36)
 
 
@@ -114,8 +115,8 @@ def parse(text: str):
     if not m:
         return text, []
     base, rest = text[:m.start()], text[m.start():]
-    if base.endswith("#"):
-        base = base[:-1]
+    if base.endswith("#") and base.index("#") == len(base) - 1:
+        base = base[:-1]  # the "#" that only introduces the seals
     seals = []
     for part in re.split(r"(?=~qs[0-9]\.)", rest):
         if not part:
@@ -124,11 +125,13 @@ def parse(text: str):
         try:
             if v == "1" and len(fields) == 4:
                 sel, exp, lab, sig = fields
+                _ub36(exp)
                 seals.append({"v": "qs1", "selector": sel, "exp": exp,
                               "label": _label(ub64u(lab).decode()), "sig": ub64u(sig)})
             elif v == "2" and len(fields) == 6:
                 sel, batch, idx, exp, lab, salt = fields
-                seals.append({"v": "qs2", "selector": sel, "batch": batch, "index": _ub36(idx),
+                _ub36(exp)
+                seals.append({"v": "qs2", "selector": sel, "batch": batch, "index": _ub36(idx, 4),
                               "exp": exp, "label": _label(ub64u(lab).decode()), "salt": ub64u(salt)})
             elif v in "12":
                 seals.append({"v": "qs" + v, "malformed": True})
@@ -262,6 +265,9 @@ def _txt_fields(txt: str) -> dict:
     return {k.strip().lower(): v.strip() for k, v in (x.split("=", 1) for x in txt.split(";") if "=" in x)}
 
 
+LOOKUP_FAILED = object()  # a key lookup failed (timeout, SERVFAIL): the result is UNAVAILABLE
+
+
 @dataclass
 class Resolver:
     """Finds issuer keys and batch manifests.
@@ -279,7 +285,8 @@ class Resolver:
         labels = host.split(".")
         return [".".join(labels[i:]) for i in range(len(labels) - 1)]
 
-    def find(self, host: str, sel: str) -> KeyInfo | None:
+    def find(self, host: str, sel: str):
+        """KeyInfo, None (no key or revoked), or LOOKUP_FAILED (DNS error: stop, don't fall back)."""
         for dom in self.candidates(host):
             entry = self.local.get(dom, {})
             k = entry.get(sel)
@@ -292,28 +299,35 @@ class Resolver:
             return None
         for dom in self.candidates(host):
             k = self._dns(dom, sel)
+            if k is LOOKUP_FAILED:
+                return k
             if k is not None:
                 return k or None
         return self._well_known(host, sel)
 
     def _dns(self, dom: str, sel: str):
+        """KeyInfo; b"" for revoked or ambiguous; None for no record; LOOKUP_FAILED on a DNS error."""
         try:
             import dns.resolver
             ans = dns.resolver.resolve(f"{sel}._qrseal.{dom}", "TXT", lifetime=self.timeout)
-        except Exception:
-            return None
+        except Exception as e:
+            names = {c.__name__ for c in type(e).__mro__}
+            return None if names & {"NXDOMAIN", "NoAnswer"} else LOOKUP_FAILED
+        recs = []
         for r in ans:
             f = _txt_fields(b"".join(r.strings).decode(errors="replace"))
-            if f.get("v") != "QRS1":
-                continue
-            if not f.get("p"):
-                return b""  # revoked
-            try:
-                return KeyInfo(dom, ub64u(f["p"]), "dns", f.get("k", "ed25519").lower(),
-                               f.get("pq", "").lower() == "required")
-            except ValueError:
-                return b""
-        return None
+            if f.get("v") == "QRS1":
+                recs.append(f)
+        if not recs:
+            return None
+        if len(recs) > 1 or not recs[0].get("p"):
+            return b""  # revoked, or several records: fail closed
+        f = recs[0]
+        try:
+            return KeyInfo(dom, ub64u(f["p"]), "dns", f.get("k", "ed25519").lower(),
+                           f.get("pq", "").lower() == "required")
+        except ValueError:
+            return b""
 
     def _fetch_json(self, url: str):
         req = urllib.request.Request(url, headers={"User-Agent": "qrseal/1.0"})
@@ -416,7 +430,7 @@ def _verify_qs2(seal, base_c, ki: KeyInfo, resolver: Resolver) -> tuple[str, dic
         leaves = [ub64u(x) for x in m["leaves"]]
         root, sig = ub64u(m["root"]), ub64u(m["sig"])
         ok_shape = (m.get("v") == "QRS2" and m.get("batch") == seal["batch"] and m.get("selector") == seal["selector"]
-                    and m.get("alg") == "ml-dsa-44" and m.get("size") == len(leaves) <= MAX_BATCH
+                    and m.get("alg") == "ml-dsa-44" and type(m.get("size")) is int and m.get("size") == len(leaves) <= MAX_BATCH
                     and m.get("exp") == seal["exp"] and all(len(x) == 32 for x in leaves))
     except (KeyError, ValueError, TypeError):
         return "INVALID", {"warn": "Batch manifest is malformed"}
@@ -479,6 +493,9 @@ def verify(text: str, resolver: Resolver | None = None, brands: dict | None = No
         if not SEL_RE.match(seal["selector"]):
             return Result("INVALID", base, host, warnings=warn + ["Seal is malformed"])
         ki = resolver.find(host, seal["selector"])
+        if ki is LOOKUP_FAILED:
+            last = Result("UNAVAILABLE", base, host, warnings=warn + ["The issuer's key could not be looked up"])
+            continue
         if ki is None:
             last = Result("NO_KEY", base, host, warnings=list(warn))
             continue

@@ -95,7 +95,7 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.0.1**: stable spec, Python and JavaScript reference implementations, 41 shared conformance
+**v1.0.2**: stable spec, Python and JavaScript reference implementations, 46 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -130,7 +130,7 @@ scanner that has seen a domain before can check its `qs1` seals offline.
 **Quantum computers will break Ed25519. Isn't this dead on arrival?**
 That's why there are `qs2` seals: ML-DSA-44 (FIPS 204) signs a Merkle tree over a whole batch of
 codes. A `qs2` seal is even shorter than a classical one. Issuers can carry both, and set
-`pq=required` to block downgrades.
+`pq=required` on their classical key record to block downgrades.
 
 **What does the issuer learn about who scans?**
 Only that someone fetched their key or batch file, the same as visiting their website. The live

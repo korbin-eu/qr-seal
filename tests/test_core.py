@@ -57,5 +57,11 @@ RD = Resolver(use_network=True); RD._well_known = lambda h, s: None
 check("key found via DNS TXT", verify(s, RD, B).key_source, "dns")
 _dr.resolve = lambda n, t, lifetime=None: [_Rec("v=QRS1; k=ed25519; p=")] if n.startswith("qr1._qrseal.") else (_ for _ in ()).throw(_dr.NXDOMAIN())
 check("revoked via empty p= in DNS", verify(s, RD, B).status, "NO_KEY")
+_dr.resolve = lambda n, t, lifetime=None: [_Rec(f"v=QRS1; k=ed25519; p={public_b64(k)}"), _Rec(f"v=QRS1; k=ed25519; p={public_b64(new_key())}")] if n.startswith("qr1._qrseal.") else (_ for _ in ()).throw(_dr.NXDOMAIN())
+check("two key records under one name fail closed", verify(s, RD, B).status, "NO_KEY")
+def _timeout(n, t, lifetime=None): raise _dr.LifetimeTimeout(timeout=1.0, errors={})
+_dr.resolve = _timeout
+RD._well_known = lambda h, s_: (_ for _ in ()).throw(AssertionError("must not fall back to .well-known after a DNS error"))
+check("DNS timeout gives UNAVAILABLE, no fallback", verify(s, RD, B).status, "UNAVAILABLE")
 _dr.resolve = _orig
 print("dns tests passed")

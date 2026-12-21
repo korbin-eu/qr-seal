@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.2 — 2026-12-21
+
+Second round of internal pentesting.
+
+- **Demo server (`qrseal.server`):** fixed a path traversal (`/static//etc/passwd` read any file)
+  and a key-name traversal in `/api/make` that could load a signing key from outside the demo
+  key folder. Key names are now validated in the key store too. Only the demo server and local
+  key store were affected; the verifiers were not.
+- DNS key lookup: several `v=QRS1` records under one name now count as revoked instead of
+  "whichever DNS returns first", and a DNS error now gives `UNAVAILABLE` without falling back to
+  parent domains or `.well-known`, so a blocked DNS can't hide a revocation.
+- Expiry and batch index must be written in one canonical form (no leading zeros; at most 8 and 4
+  base36 digits), and only the `#` that starts the fragment is dropped before a seal.
+- Batch manifests must give `size` as a number (Python treated `true` as 1).
+- Spec: `pq=required` is now precisely defined. It belongs on the classical key record and makes
+  a `qs1` seal under that key valid only next to a verifying `qs2` seal. The CLI explains this.
+- Conformance vectors: 41 → 46. DNS tests: 4 → 6 in JavaScript, plus new Python DNS tests.
+
 ## 1.0.1 — 2026-12-21
 
 Security hardening from an internal adversarial review. No change to the seal formats: every code

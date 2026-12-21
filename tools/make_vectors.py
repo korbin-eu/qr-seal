@@ -27,8 +27,10 @@ bf = Batch("vec-forged", expires=NOW + 86400 * 365)
 for i in range(3):
     bf.add(f"https://voltway.example/p/s2?sn=VEC{i}", label=f"Voltway S2 #{i}", salt=salts[i])
 forged, _ = bf.sign(attacker, "pq1")
-manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged}}
-R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged}, use_network=False)
+boolsize = dict(manifest, batch="vec-boolsize", size=True)
+manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged, "vec-boolsize": boolsize}}
+R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged,
+                                     ("voltway.example", "vec-boolsize"): boolsize}, use_network=False)
 
 U = "https://parking.voltway.example/pay?meter=4411"
 
@@ -83,6 +85,12 @@ cases = [
     ("label with a byte-order mark is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "\ufeffVoltway")),
     ("label longer than 64 characters is rejected", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 65)),
     ("leading byte-order mark is not trimmed", "\ufeff" + genuine),
+    # 1.0.2 hardening
+    ("expiry with a leading zero is malformed", raw_seal("https://voltway.example/c", ed, "qr1", "x", "00")),
+    ("batch index with a leading zero is malformed", pq_urls[1].replace(".vec-2027.1.", ".vec-2027.01.")),
+    ("an extra # before the seal is not dropped", genuine.replace("4411#~qs1.", "4411##~qs1.")),
+    ("seal after an original fragment keeps it", seal_url("https://voltway.example/d#top", ed, "qr1", "x")),
+    ("manifest with a non-numeric size is rejected", pq_urls[1].replace(".vec-2027.", ".vec-boolsize.")),
     ("label of exactly 64 characters is fine", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 64)),
 ]
 out = []
@@ -91,7 +99,7 @@ for name, text in cases:
     out.append({"name": name, "input": text,
                 "expect": {"status": r.status, "seal": r.seal, "signer": r.signer, "label": r.label,
                            "brand": r.brand, "url": r.url, "warnings": len(r.warnings)}})
-doc = {"spec": "QR Seal 1.0.1", "now": NOW, "trust": trust, "brands": brands, "manifests": manifests,
+doc = {"spec": "QR Seal 1.0.2", "now": NOW, "trust": trust, "brands": brands, "manifests": manifests,
        "note": "Implementations MUST produce the expected status for every case. "
                "Use 'trust' as the key store and 'manifests' as published batch manifests; no network.",
        "cases": out}

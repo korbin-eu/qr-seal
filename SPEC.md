@@ -1,6 +1,6 @@
-# QR Seal — specification 1.0.1
+# QR Seal — specification 1.0.2
 
-Status: **1.0.1**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.0.2**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -32,8 +32,8 @@ qs2-seal = "~qs2." selector "." batch "." index "." expiry "." label "." salt
 | Field | Rule |
 |---|---|
 | selector, batch | `[a-z0-9-]{1,32}` |
-| expiry | Unix seconds in lower-case base36 (`[0-9a-z]{1,12}`), or `0` for none |
-| index | Position in the batch, base36 |
+| expiry | Unix seconds in lower-case base36 without leading zeros, at most 8 digits (`0\|[1-9a-z][0-9a-z]{0,7}`); `0` means no expiry |
+| index | Position in the batch, lower-case base36 without leading zeros, at most 4 digits |
 | label | base64url (RFC 4648 §5, no padding) of a UTF-8 description of at most 64 code points; MAY be empty. MUST NOT contain characters of Unicode category Cc, Cf, Zl or Zp (control, format such as bidi overrides and the byte-order mark, line and paragraph separators). A seal whose label breaks this rule is malformed. |
 | signature | base64url of an Ed25519 signature (64 bytes) |
 | salt | base64url of 16 random bytes |
@@ -44,8 +44,8 @@ qs2-seal = "~qs2." selector "." batch "." index "." expiry "." label "." salt
    and nothing else.
 1. The seal part starts at the first match of `~qs[0-9].` that comes after the first `#` in the
    text. A `~qs` sequence before the first `#` is part of the URL, not a seal; text without `#`
-   has no seals. Everything before the seal part is the **raw base**. If the raw base ends in `#`,
-   that `#` is removed.
+   has no seals. Everything before the seal part is the **raw base**. If the raw base ends in the
+   `#` that starts its fragment (its only `#`), that `#` is removed. A second `#` is kept.
 2. Seals are split at each `~qs[0-9].`. A code MUST NOT carry two seals of the same format.
 3. The **canonical base** is the raw base with scheme and host lower-cased. Every other character
    (port, path, query, original fragment) is kept exactly as it stands.
@@ -99,7 +99,12 @@ in the batch was scanned.
 - `k` is `ed25519` (default) or `ml-dsa-44`. An ML-DSA-44 key (1312 bytes) needs a TXT record split
   into 255-byte character strings. Scanners MUST concatenate the strings.
 - An empty `p=` revokes the selector.
-- `pq=required` means the domain accepts only post-quantum (`qs2`) seals.
+- `pq=required` belongs on a **classical** (`ed25519`) key record. It means: a `qs1` seal made
+  with this key is valid only on a code whose `qs2` seal verifies. Scanners that support `qs2`
+  MUST treat a code as `INVALID` when its only usable seal is a `qs1` seal under such a key.
+  Scanners that only know `qs1` will still accept the classical seal, which is what lets issuers
+  use dual seals during the transition. `pq=required` on an `ml-dsa-44` record has no effect.
+  To stop accepting a classical key altogether, revoke it with an empty `p=`.
 
 ### 3.2 HTTPS (fallback)
 
@@ -109,15 +114,22 @@ in the batch was scanned.
 {"keys": {"qr1": "ed25519:<b64u>", "pq1": "ml-dsa-44:<b64u>"}, "revoked": [], "pq": "required"}
 ```
 
+In this file, `"pq": "required"` applies to every classical key the file lists.
+
 ### 3.3 Lookup order
 
 For a URL host `a.b.example.com`, scanners MUST look for the selector under `a.b.example.com`,
 then `b.example.com`, then `example.com`. They MUST NOT look under a bare top-level domain.
 
-1. DNS TXT, from the most specific domain to the least specific.
+1. DNS TXT, from the most specific domain to the least specific. A name with no `v=QRS1`
+   record (NXDOMAIN, or no matching TXT) moves on to the next domain.
 2. If DNS gives no record at all, the `.well-known` file on the URL host.
 
-The first record found decides the result. A key MUST be used only with the seal format its
+The first name that has a `v=QRS1` record decides the result. If that name carries more than
+one `v=QRS1` record, or any of them has an empty `p=`, the selector counts as revoked (fail
+closed). If a DNS lookup fails (timeout, SERVFAIL, refused, no DoH answer), scanners MUST stop,
+MUST NOT fall back to a parent domain or the `.well-known` file, and report `UNAVAILABLE` for
+that seal. Otherwise a network that blocks DNS could hide a revocation. A key MUST be used only with the seal format its
 algorithm belongs to (`qs1`: `ed25519`; `qs2`: `ml-dsa-44`). For any other combination,
 scanners MUST fail closed with `NO_KEY`.
 

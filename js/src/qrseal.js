@@ -24,8 +24,9 @@ export function ub64u(s) {
   const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
-function ub36(s) {
-  if (!/^[0-9a-z]{1,12}$/.test(s)) throw new Error('not base36');
+/** Base36 number in its one canonical form: no leading zeros, at most maxLen digits. */
+function ub36(s, maxLen = 8) {
+  if (!new RegExp(`^(0|[1-9a-z][0-9a-z]{0,${maxLen - 1}})$`).test(s)) throw new Error('not canonical base36');
   return parseInt(s, 36);
 }
 const concat = (...parts) => {
@@ -95,16 +96,18 @@ export function parse(text) {
   if (!m) return { base: text, seals: [] };
   let base = text.slice(0, m.index);
   const rest = text.slice(m.index);
-  if (base.endsWith('#')) base = base.slice(0, -1);
+  if (base.endsWith('#') && base.indexOf('#') === base.length - 1) base = base.slice(0, -1); // the "#" that only introduces the seals
   const seals = [];
   for (const part of rest.split(/(?=~qs[0-9]\.)/)) {
     if (!part) continue;
     const v = part[3], f = part.slice(5).split('.');
     try {
       if (v === '1' && f.length === 4) {
+        ub36(f[1]);
         seals.push({ v: 'qs1', selector: f[0], exp: f[1], label: checkLabel(dec.decode(ub64u(f[2]))), sig: ub64u(f[3]) });
       } else if (v === '2' && f.length === 6) {
-        seals.push({ v: 'qs2', selector: f[0], batch: f[1], index: ub36(f[2]), exp: f[3],
+        ub36(f[3]);
+        seals.push({ v: 'qs2', selector: f[0], batch: f[1], index: ub36(f[2], 4), exp: f[3],
           label: checkLabel(dec.decode(ub64u(f[4]))), salt: ub64u(f[5]) });
       } else if (v === '1' || v === '2') seals.push({ v: 'qs' + v, malformed: true });
       else seals.push({ v: 'qs' + v, unknown: true });
@@ -136,6 +139,9 @@ const txtFields = (t) => Object.fromEntries(t.split(';').filter((x) => x.include
  * local: { domain: { selector: "alg:key" | "" , _pq: "required" } }; manifests: { domain: { batch: manifest } }
  * doh: DNS-over-HTTPS JSON endpoint (default Cloudflare). Set useNetwork:false for offline/tests.
  */
+/** Returned by Resolver.find when a key lookup failed (timeout, SERVFAIL): the result is UNAVAILABLE. */
+export const LOOKUP_FAILED = Symbol('LOOKUP_FAILED');
+
 export class Resolver {
   constructor({ local = {}, manifests = {}, useNetwork = true, doh = 'https://cloudflare-dns.com/dns-query', fetchImpl } = {}) {
     Object.assign(this, { local, manifests, useNetwork, doh });
@@ -158,25 +164,33 @@ export class Resolver {
     if (!this.useNetwork) return null;
     for (const dom of this.candidates(host)) {
       const k = await this.dns(dom, sel);
+      if (k === LOOKUP_FAILED) return k;
       if (k !== undefined) return k;
     }
     return this.wellKnown(host, sel);
   }
+  /** Key; null for revoked or ambiguous; undefined for no record; LOOKUP_FAILED on a DNS error. */
   async dns(dom, sel) {
+    let j;
     try {
       const r = await this.fetch(`${this.doh}?name=${encodeURIComponent(`${sel}._qrseal.${dom}`)}&type=TXT`, { headers: { accept: 'application/dns-json' } });
-      const j = await r.json();
-      for (const a of j.Answer || []) {
-        if (a.type !== 16) continue;
-        const txt = (a.data.match(/"((?:[^"\\]|\\.)*)"/g) || [a.data]).map((s) => s.replace(/^"|"$/g, '')).join('');
-        const f = txtFields(txt);
-        if (f.v !== 'QRS1') continue;
-        if (!f.p) return null;
-        try { return { domain: dom, publicKey: ub64u(f.p), source: 'dns', alg: (f.k || 'ed25519').toLowerCase(), pqRequired: (f.pq || '').toLowerCase() === 'required' }; }
-        catch { return null; }
-      }
-    } catch { /* fall through */ }
-    return undefined;
+      if (!r.ok) return LOOKUP_FAILED;
+      j = await r.json();
+    } catch { return LOOKUP_FAILED; }
+    if (j.Status === 3) return undefined; // NXDOMAIN
+    if (j.Status !== 0) return LOOKUP_FAILED; // SERVFAIL, REFUSED, ...
+    const recs = [];
+    for (const a of j.Answer || []) {
+      if (a.type !== 16) continue;
+      const txt = (a.data.match(/"((?:[^"\\]|\\.)*)"/g) || [a.data]).map((s) => s.replace(/^"|"$/g, '')).join('');
+      const f = txtFields(txt);
+      if (f.v === 'QRS1') recs.push(f);
+    }
+    if (!recs.length) return undefined;
+    if (recs.length > 1 || !recs[0].p) return null; // revoked, or several records: fail closed
+    const f = recs[0];
+    try { return { domain: dom, publicKey: ub64u(f.p), source: 'dns', alg: (f.k || 'ed25519').toLowerCase(), pqRequired: (f.pq || '').toLowerCase() === 'required' }; }
+    catch { return null; }
   }
   async json(url) {
     const r = await this.fetch(url, { headers: { accept: 'application/json' } });
@@ -283,6 +297,7 @@ export async function verify(text, { resolver = new Resolver(), brands = {}, now
   for (const seal of order) {
     if (!ID_RE.test(seal.selector)) return result('INVALID', base, { host, warnings: [...warn, 'Seal is malformed'] });
     const ki = await resolver.find(host, seal.selector);
+    if (ki === LOOKUP_FAILED) { last = result('UNAVAILABLE', base, { host, warnings: [...warn, "The issuer's key could not be looked up"] }); continue; }
     if (!ki) { last = result('NO_KEY', base, { host, warnings: [...warn] }); continue; }
     if (seal.v === 'qs1' && ki.pqRequired)
       return result('INVALID', base, { host, signer: ki.domain, seal: 'qs1', warnings: [...warn, `${ki.domain} requires post-quantum seals; this seal is classical`] });

@@ -65,6 +65,10 @@ def main(argv=None):
             print("           (an ML-DSA-44 record is ~1.8 kB: split it into 255-byte strings; DNS-over-HTTPS handles it)")
         print(f"  HTTPS    https://{a.domain}/.well-known/qrseal.json")
         print("           " + json.dumps({"keys": {a.selector: f"{alg_of(key)}:" + public_b64(key)}}))
+        if a.pq:
+            print("\nOnce your codes carry qs2 seals, add \"; pq=required\" to your CLASSICAL key's record")
+            print("(for example qr1._qrseal." + a.domain + "). That stops anyone from stripping the qs2 seal")
+            print("and relying on the classical one alone. On this ML-DSA record it would have no effect.")
     elif a.cmd == "make":
         from .render import qr_png, qr_version
         key = store.load_key(a.domain, a.selector)
