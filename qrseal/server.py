@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import store
-from .core import Batch, Resolver, seal_url, verify
+from .core import Batch, Resolver, alg_of, seal_one, seal_url, verify
 from .render import decode_image, qr_png, qr_version
 
 STATIC = Path(__file__).parent / "static"
@@ -104,7 +104,8 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, qr_png(text, cap), "image/png")
         if p == "/api/keys":
             b = store.load_json("brands.json", {})
-            ks = sorted(store.list_keys(), key=lambda k: (k[0] not in b, k))
+            # post-quantum keys first, so the studio signs with ML-DSA-44 by default
+            ks = sorted(store.list_keys(), key=lambda k: (alg_of(store.load_key(*k)) != "ml-dsa-44", k[0] not in b, k))
             return self._send(200, [f"{d}|{s}" for d, s in ks])
         return self._send(404, {"error": "not found"})
 
@@ -129,7 +130,9 @@ class H(BaseHTTPRequestHandler):
                 if (dom, sel) not in set(store.list_keys()):
                     raise ValueError("unknown key")
                 exp = int(time.time() + float(d["days"]) * 86400) if d.get("days") else None
-                sealed = seal_url(d["url"], store.load_key(dom, sel), sel, d.get("label", ""), exp)
+                sealed, manifest = seal_one(d["url"], store.load_key(dom, sel), sel, d.get("label", ""), exp)
+                if manifest:  # qs2: keep the batch manifest so the local verifier can check it
+                    store.save_manifest(dom, manifest)
                 png = qr_png(sealed, f"Sealed · {dom}")
                 return self._send(200, {
                     "sealed": sealed, "png": "data:image/png;base64," + base64.b64encode(png).decode(),

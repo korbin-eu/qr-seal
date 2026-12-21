@@ -1,6 +1,6 @@
 {
   "name": "qrseal",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Verify QR Seal codes: verifiable QR codes that still work in every camera app. An open standard by Korbin.",
   "type": "module",
   "main": "./src/qrseal.js",

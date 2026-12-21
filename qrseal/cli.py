@@ -1,7 +1,7 @@
 """qrseal command line.
 
-  qrseal keygen  example.com --selector qr1 [--pq] [--brand "Example Ltd"]
-  qrseal make    https://example.com/x --domain example.com --selector qr1 --label "..." [--days 365] [-o code.png]
+  qrseal keygen  example.com [--selector pq1] [--classical] [--brand "Example Ltd"]
+  qrseal make    https://example.com/x --domain example.com [--selector pq1] --label "..." [--days 365] [-o code.png] [--publish-dir .]
   qrseal batch   urls.txt --domain example.com --selector pq1 --id launch-2027 [--dual qr1] [--days 365] -o out/
   qrseal verify  <url | image.png> [--offline] [--json]
   qrseal revoke  example.com --selector qr1
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from . import __version__, store
-from .core import Batch, Resolver, alg_of, dns_record, public_b64, seal_url, verify
+from .core import Batch, Resolver, alg_of, dns_record, public_b64, seal_one, seal_url, verify
 
 
 def resolver(offline=False):
@@ -35,12 +35,15 @@ def main(argv=None):
     ap.add_argument("--version", action="version", version=f"qrseal {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen", help="create a signing key and print the DNS record to publish")
-    k.add_argument("domain"); k.add_argument("--selector", default="qr1")
-    k.add_argument("--pq", action="store_true", help="ML-DSA-44 key for qs2 post-quantum batch seals")
+    k.add_argument("domain"); k.add_argument("--selector", help="default: pq1 (qr1 with --classical)")
+    k.add_argument("--classical", action="store_true",
+                   help="legacy Ed25519 key for qs1 seals (default: ML-DSA-44 for post-quantum qs2 seals)")
+    k.add_argument("--pq", action="store_true", help=argparse.SUPPRESS)  # the default since 1.1
     k.add_argument("--brand", help="also mark as a verified brand in the local demo registry")
-    m = sub.add_parser("make", help="seal one URL (qs1, offline-verifiable)")
-    m.add_argument("url"); m.add_argument("--domain", required=True); m.add_argument("--selector", default="qr1")
+    m = sub.add_parser("make", help="seal one URL (qs2 post-quantum with an ML-DSA-44 key, qs1 with a legacy Ed25519 key)")
+    m.add_argument("url"); m.add_argument("--domain", required=True); m.add_argument("--selector", default="pq1")
     m.add_argument("--label", default=""); m.add_argument("--days", type=int); m.add_argument("-o", "--out")
+    m.add_argument("--publish-dir", default=".", help="where to write the batch manifest for a qs2 seal (default: .)")
     b = sub.add_parser("batch", help="seal many URLs at once with a post-quantum batch seal (qs2)")
     b.add_argument("file", help="text/CSV file: url[,label] per line")
     b.add_argument("--domain", required=True); b.add_argument("--selector", default="pq1")
@@ -50,31 +53,49 @@ def main(argv=None):
     v = sub.add_parser("verify", help="check a sealed URL or a photo of a QR code")
     v.add_argument("target"); v.add_argument("--offline", action="store_true"); v.add_argument("--json", action="store_true")
     r = sub.add_parser("revoke", help="revoke a key in the local trust store")
-    r.add_argument("domain"); r.add_argument("--selector", default="qr1")
+    r.add_argument("domain"); r.add_argument("--selector", required=True)
     a = ap.parse_args(argv)
 
     if a.cmd == "keygen":
-        key = store.keygen(a.domain, a.selector, pq=a.pq)
+        if a.classical and a.pq:
+            sys.exit("choose --classical or the default post-quantum key, not both")
+        pq = not a.classical
+        a.selector = a.selector or ("pq1" if pq else "qr1")
+        key = store.keygen(a.domain, a.selector, pq=pq)
         store.publish_local(a.domain, a.selector, key)
         if a.brand:
             store.add_brand(a.domain, a.brand)
         print(f"{alg_of(key)} key created for {a.domain} (selector {a.selector}) and added to the local trust store.\n")
         print("Publish ONE of these so any scanner in the world can verify:")
         print(f"  DNS TXT  {a.selector}._qrseal.{a.domain}  \"{dns_record(key)}\"")
-        if a.pq:
+        if pq:
             print("           (an ML-DSA-44 record is ~1.8 kB: split it into 255-byte strings; DNS-over-HTTPS handles it)")
         print(f"  HTTPS    https://{a.domain}/.well-known/qrseal.json")
         print("           " + json.dumps({"keys": {a.selector: f"{alg_of(key)}:" + public_b64(key)}}))
-        if a.pq:
-            print("\nOnce your codes carry qs2 seals, add \"; pq=required\" to your CLASSICAL key's record")
-            print("(for example qr1._qrseal." + a.domain + "). That stops anyone from stripping the qs2 seal")
+        if not pq:
+            print("\nEd25519 is a legacy, classical key. Use it only for dual seals next to a post-quantum")
+            print("qs2 seal, and add \"; pq=required\" to its record once your codes carry qs2 seals.")
+        else:
+            print("\nAlready have a classical (Ed25519) key? Once your codes carry qs2 seals, add \"; pq=required\"")
+            print("to that key's record (for example qr1._qrseal." + a.domain + "). That stops anyone from stripping the qs2 seal")
             print("and relying on the classical one alone. On this ML-DSA record it would have no effect.")
     elif a.cmd == "make":
         from .render import qr_png, qr_version
         key = store.load_key(a.domain, a.selector)
         exp = int(time.time() + a.days * 86400) if a.days else None
-        sealed = seal_url(a.url, key, a.selector, a.label, exp)
+        sealed, manifest = seal_one(a.url, key, a.selector, a.label, exp)
         print(sealed)
+        if manifest:
+            wk = Path(a.publish_dir) / ".well-known" / "qrseal" / "batch"; wk.mkdir(parents=True, exist_ok=True)
+            mf = wk / f"{manifest['batch']}.json"
+            mf.write_text(json.dumps(manifest, separators=(",", ":")))
+            store.save_manifest(a.domain, manifest)
+            print(f"Post-quantum qs2 seal (ML-DSA-44). Publish {mf} at "
+                  f"https://{a.domain}/.well-known/qrseal/batch/{manifest['batch']}.json", file=sys.stderr)
+            print("To seal many codes with one signature, use: qrseal batch", file=sys.stderr)
+        else:
+            print("Note: this is a classical qs1 seal (Ed25519). New codes should use a post-quantum key:"
+                  f" qrseal keygen {a.domain}", file=sys.stderr)
         print(f"({len(sealed)} chars, QR version {qr_version(sealed)} vs {qr_version(a.url)} unsealed)", file=sys.stderr)
         if a.out:
             Path(a.out).write_bytes(qr_png(sealed, f"Sealed · {a.domain}"))

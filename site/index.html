@@ -136,14 +136,14 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
  <div><div class="mono">For issuers</div><h2>Seal your codes in three commands.</h2>
   <p class="sub" style="font-size:16px">Brands, parking operators, ticketing, packaging. Domain verification is free. A <b>verified brand</b> badge comes from a brand registry.</p></div>
  <pre><b>pip install qrseal</b>
-qrseal keygen example.com --selector qr1
+qrseal keygen example.com
 <i># publish the printed DNS TXT record, then:</i>
 qrseal make https://example.com/pay?m=4411 \
   --domain example.com --label "Parking, meter 4411" -o code.png
+<i># and publish the batch file it writes</i>
 
-<i># post-quantum: one ML-DSA signature for 65 536 codes</i>
-qrseal keygen example.com --selector pq1 --pq
-qrseal batch urls.csv --domain example.com --id launch --dual qr1 -o out/</pre>
+<i># post-quantum by default: one ML-DSA signature for 65 536 codes</i>
+qrseal batch urls.csv --domain example.com --id launch -o out/</pre>
 </div></section>
 
 <section><div class="w two">

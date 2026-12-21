@@ -40,23 +40,23 @@ This code points to korbin.eu and is signed with the key published at `qr1._qrse
 ## How it works
 
 ```
-https://voltway.example/p/s2?sn=EU27A0441#~qs1.<selector>.<expiry>.<label>.<signature>
+https://voltway.example/p/s2?sn=EU27A0441#~qs2.<selector>.<batch>.<index>.<expiry>.<label>.<salt>
 ```
 
 1. **Still a normal QR code.** The seal sits in the URL fragment (after `#`). Fragments are never
    sent to servers, so legacy scanners and websites are unaffected.
 2. **Key in the issuer's DNS.** The issuer publishes its public key as a DNS TXT record, like
-   DKIM for email: `qr1._qrseal.voltway.example "v=QRS1; k=ed25519; p=<key>"`. There is no
+   DKIM for email: `pq1._qrseal.voltway.example "v=QRS1; k=ml-dsa-44; p=<key>"`. There is no
    central authority.
 3. **Bound to the domain.** Keys are looked up under the URL's own domain, so a seal can't be
    copied onto another link.
-4. **Post-quantum ready.** `qs2` batch seals sign up to 65 536 codes at once with ML-DSA-44
-   (FIPS 204). Each code carries a short reference, so a post-quantum seal is *shorter* than a
-   classical one. Codes can carry both seals.
+4. **Post-quantum by default.** `qs2` seals use ML-DSA-44 (FIPS 204), and one signature covers up
+   to 65 536 codes. Each code carries a short reference, so a post-quantum seal is *shorter* than
+   a classical one. The classical Ed25519 format (`qs1`) remains for existing codes and dual seals.
 5. **Accessible.** An optional spoken label ("Parking payment, meter 4411") lets screen readers
    say what a code is before it opens.
 
-Full details: [SPEC.md](SPEC.md) (1.0). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
+Full details: [SPEC.md](SPEC.md) (1.1). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
 
 ## Demo
 
@@ -72,12 +72,12 @@ reads a code, shows the verdict and reads it aloud. Demo brands use the reserved
 
 ```bash
 pip install -e .
-qrseal keygen example.com --selector qr1          # prints the DNS record to publish
-qrseal make https://example.com/pay --domain example.com --selector qr1 \
-       --label "Parking payment" --days 365 -o code.png
+qrseal keygen example.com                         # ML-DSA-44 key; prints the DNS record to publish
+qrseal make https://example.com/pay --domain example.com \
+       --label "Parking payment" --days 365 -o code.png   # also writes the batch file to publish
 qrseal verify code.png                            # or a pasted link
-qrseal keygen example.com --selector pq1 --pq      # post-quantum key
-qrseal batch urls.csv --domain example.com --selector pq1 --id launch --dual qr1 -o out/
+qrseal batch urls.csv --domain example.com --id launch -o out/   # many codes, one signature
+qrseal keygen example.com --classical             # legacy Ed25519 key, for dual seals only
 python -m qrseal.server --port 8878               # demo studio at / and phone scanner at /scan
 ```
 
@@ -95,7 +95,7 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.0.2**: stable spec, Python and JavaScript reference implementations, 48 shared conformance
+**v1.1.0**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 48 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -125,12 +125,14 @@ No certificate authority, no account and no fee are needed to start signing.
 
 **Does it work offline?**
 The scanner needs to look up the issuer's key once (DNS or HTTPS). Keys can be cached, so a
-scanner that has seen a domain before can check its `qs1` seals offline.
+scanner that has seen a domain before can check classical `qs1` seals offline. Post-quantum
+`qs2` seals (the default) need the issuer's batch file, which scanners can also cache.
 
-**Quantum computers will break Ed25519. Isn't this dead on arrival?**
-That's why there are `qs2` seals: ML-DSA-44 (FIPS 204) signs a Merkle tree over a whole batch of
-codes. A `qs2` seal is even shorter than a classical one. Issuers can carry both, and set
-`pq=required` on their classical key record to block downgrades.
+**Isn't Ed25519 on its way out?**
+Yes, which is why new codes use `qs2` seals by default: ML-DSA-44 (FIPS 204) signs a Merkle tree
+over a whole batch of codes, and a `qs2` seal is even shorter than a classical one. Classical
+`qs1` seals still verify for existing codes. Issuers that still have a classical key can set
+`pq=required` on its record to block downgrades.
 
 **What does the issuer learn about who scans?**
 Only that someone fetched their key or batch file, the same as visiting their website. The live

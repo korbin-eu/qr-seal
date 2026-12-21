@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 — 2026-12-21
+
+Post-quantum by default. No change to the seal formats: every code sealed with 1.0 still verifies.
+
+- **New keys are ML-DSA-44.** `qrseal keygen example.com` now makes a post-quantum key under
+  selector `pq1`. A classical Ed25519 key needs `--classical` and is meant for dual seals only.
+- **`qrseal make` gives a `qs2` seal** with an ML-DSA-44 key (the new default selector `pq1`), as a
+  batch of one, and writes the batch file to publish at `/.well-known/qrseal/batch/`. With an
+  Ed25519 key it still makes a `qs1` seal, with a note to move to a post-quantum key.
+- The demo studio lists post-quantum keys first and seals with them as `qs2`.
+- `qrseal revoke` now needs `--selector`, so it never revokes a default key by accident.
+- Spec 1.1.0: `qs2` is the default format and `qs1` is legacy. A DNS record without `k` is still
+  read as `ed25519` for compatibility, but issuers should write `k` explicitly. The security
+  section now cites the December 2026 advice to move off 256-bit elliptic curves.
+- New tests for the defaults (`tests/test_defaults.py`).
+
 ## 1.0.2 — 2026-12-21
 
 Second round of internal pentesting.

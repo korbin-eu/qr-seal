@@ -17,6 +17,7 @@ jobs:
       - run: python tests/test_core.py
       - run: python tests/test_qs2.py
       - run: python tests/test_vectors.py
+      - run: python tests/test_defaults.py
   javascript:
     runs-on: ubuntu-latest
     defaults:

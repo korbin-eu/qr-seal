@@ -1,6 +1,6 @@
-# QR Seal — specification 1.0.2
+# QR Seal — specification 1.1.0
 
-Status: **1.0.2**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.1.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -16,9 +16,11 @@ opened, without breaking any existing scanner.
 2. Issuer keys are published under the issuer's own domain (DNS TXT or HTTPS), so there is no
    central authority, and a seal is only valid for URLs on that domain or its subdomains.
 3. Two seal formats exist:
-   - **`qs1`**: classical, verifiable offline.
-   - **`qs2`**: post-quantum, verified online against a signed batch manifest.
-   A code MAY carry both.
+   - **`qs2`**: post-quantum (ML-DSA-44), verified online against a signed batch manifest. This
+     is the **default** format: issuers SHOULD seal new codes with `qs2`.
+   - **`qs1`**: classical (Ed25519), verifiable offline. Legacy: kept so existing codes keep
+     working, and for dual seals next to a `qs2` seal.
+   A code MAY carry both. A single code is sealed with `qs2` as a batch of one.
 
 ## 2. Sealed URL
 
@@ -96,7 +98,9 @@ in the batch was scanned.
 <selector>._qrseal.<domain>  TXT  "v=QRS1; k=<alg>; p=<base64url public key>[; pq=required]"
 ```
 
-- `k` is `ed25519` (default) or `ml-dsa-44`. An ML-DSA-44 key (1312 bytes) needs a TXT record split
+- `k` is `ml-dsa-44` or `ed25519`. A record without `k` is read as `ed25519`, so that records
+  published before 1.1 keep working; issuers SHOULD always write `k` explicitly. New keys SHOULD
+  be `ml-dsa-44`. An ML-DSA-44 key (1312 bytes) needs a TXT record split
   into 255-byte character strings. Scanners MUST concatenate the strings.
 - An empty `p=` revokes the selector.
 - `pq=required` belongs on a **classical** (`ed25519`) key record. It means: a `qs1` seal made
@@ -180,8 +184,11 @@ registry operators MAY charge for.
   registry exists.
 - **Copied codes.** A copy of a genuine code leads only to the genuine URL. Single-use tickets
   still need server-side checks.
-- **Quantum computers.** `qs1` (Ed25519) is deprecated by NIST after 2030. Issuers SHOULD move to
-  `qs2` or dual seals, and set `pq=required` once their codes carry `qs2`.
+- **Classical curves.** In December 2026 US agencies advised moving away from 256-bit elliptic
+  curves, which include the curve behind Ed25519, as soon as possible, citing new cryptanalysis.
+  Quantum computers would break them too. That is why `qs2` (ML-DSA-44) is the default since 1.1.
+  Issuers SHOULD NOT issue new `qs1`-only codes, SHOULD give existing classical keys
+  `pq=required` once their codes carry `qs2`, and SHOULD revoke classical keys they no longer need.
 - **Parser differences.** Browsers follow the WHATWG URL standard, which differs from older URL
   parsers (for example `\` is a path separator for `https`). Rules 2.1.0, 2.1.1 and 2.1.5 exist so
   that a code cannot verify as one site and open another. Implementations SHOULD run the

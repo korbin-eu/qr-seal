@@ -251,6 +251,28 @@ class Batch:
         return manifest, urls
 
 
+def new_batch_id(prefix: str = "c") -> str:
+    """A fresh batch id for a single code: prefix, time in base36, 4 random hex digits."""
+    import os
+    return f"{prefix}-{_b36(int(time.time()))}-{os.urandom(2).hex()}"
+
+
+def seal_one(url: str, key, selector: str, label: str = "", expires: int | None = None,
+             batch_id: str | None = None):
+    """Seal one URL with the format that belongs to the key.
+
+    ML-DSA-44 (the default since 1.1): a qs2 seal in a batch of one. Returns (url, manifest); the
+    issuer publishes the manifest at /.well-known/qrseal/batch/<batch>.json.
+    Ed25519 (legacy): a qs1 seal. Returns (url, None).
+    """
+    if isinstance(key, MLDSA44PrivateKey):
+        b = Batch(batch_id or new_batch_id(), expires=expires)
+        b.add(url, label)
+        manifest, urls = b.sign(key, selector)
+        return urls[0], manifest
+    return seal_url(url, key, selector, label, expires), None
+
+
 # ---------------------------------------------------------------- key + manifest lookup
 @dataclass
 class KeyInfo:
