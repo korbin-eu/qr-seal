@@ -1,61 +1,106 @@
 """qrseal command line.
 
-  qrseal keygen  voltway.example --selector qr2026 [--brand "Voltway Mobility (demo brand)"]
-  qrseal make    https://voltway.example/x --domain voltway.example --selector qr2026 --label "..." [--days 365] [-o code.png]
-  qrseal verify  <url | image.png>
+  qrseal keygen  example.com --selector qr1 [--pq] [--brand "Example Ltd"]
+  qrseal make    https://example.com/x --domain example.com --selector qr1 --label "..." [--days 365] [-o code.png]
+  qrseal batch   urls.txt --domain example.com --selector pq1 --id launch-2027 [--dual qr1] [--days 365] -o out/
+  qrseal verify  <url | image.png> [--offline] [--json]
+  qrseal revoke  example.com --selector qr1
 """
 from __future__ import annotations
 import argparse
+import csv
 import json
 import sys
 import time
 from pathlib import Path
 
-from . import store
-from .core import Resolver, dns_record, public_b64, seal_url, verify
-from .render import decode_image, qr_png, qr_version
+from . import __version__, store
+from .core import Batch, Resolver, alg_of, dns_record, public_b64, seal_url, verify
 
 
 def resolver(offline=False):
-    return Resolver(local=store.load_json("trust.json", {}), use_network=not offline)
+    return Resolver(local=store.load_json("trust.json", {}), manifests=store.manifests(), use_network=not offline)
+
+
+def _read_rows(path: Path):
+    """Lines of 'url' or 'url,label' (CSV)."""
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.reader(f):
+            if row and row[0].strip() and not row[0].startswith("#"):
+                yield row[0].strip(), (row[1].strip() if len(row) > 1 else "")
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="qrseal")
+    ap = argparse.ArgumentParser(prog="qrseal", description="QR Seal: verifiable QR codes. An open standard by Korbin.")
+    ap.add_argument("--version", action="version", version=f"qrseal {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    k = sub.add_parser("keygen"); k.add_argument("domain"); k.add_argument("--selector", default="qr1")
-    k.add_argument("--brand", help="also mark as verified brand in the local demo registry")
-    m = sub.add_parser("make"); m.add_argument("url"); m.add_argument("--domain", required=True)
-    m.add_argument("--selector", default="qr1"); m.add_argument("--label", default="")
-    m.add_argument("--days", type=int); m.add_argument("-o", "--out")
-    v = sub.add_parser("verify"); v.add_argument("target"); v.add_argument("--offline", action="store_true")
-    v.add_argument("--json", action="store_true")
-    r = sub.add_parser("revoke"); r.add_argument("domain"); r.add_argument("--selector", default="qr1")
+    k = sub.add_parser("keygen", help="create a signing key and print the DNS record to publish")
+    k.add_argument("domain"); k.add_argument("--selector", default="qr1")
+    k.add_argument("--pq", action="store_true", help="ML-DSA-44 key for qs2 post-quantum batch seals")
+    k.add_argument("--brand", help="also mark as a verified brand in the local demo registry")
+    m = sub.add_parser("make", help="seal one URL (qs1, offline-verifiable)")
+    m.add_argument("url"); m.add_argument("--domain", required=True); m.add_argument("--selector", default="qr1")
+    m.add_argument("--label", default=""); m.add_argument("--days", type=int); m.add_argument("-o", "--out")
+    b = sub.add_parser("batch", help="seal many URLs at once with a post-quantum batch seal (qs2)")
+    b.add_argument("file", help="text/CSV file: url[,label] per line")
+    b.add_argument("--domain", required=True); b.add_argument("--selector", default="pq1")
+    b.add_argument("--id", required=True, help="batch id, [a-z0-9-]{1,32}")
+    b.add_argument("--dual", metavar="QS1_SELECTOR", help="also add an offline qs1 seal with this Ed25519 key")
+    b.add_argument("--days", type=int); b.add_argument("-o", "--out", required=True)
+    v = sub.add_parser("verify", help="check a sealed URL or a photo of a QR code")
+    v.add_argument("target"); v.add_argument("--offline", action="store_true"); v.add_argument("--json", action="store_true")
+    r = sub.add_parser("revoke", help="revoke a key in the local trust store")
+    r.add_argument("domain"); r.add_argument("--selector", default="qr1")
     a = ap.parse_args(argv)
 
     if a.cmd == "keygen":
-        key = store.keygen(a.domain, a.selector)
+        key = store.keygen(a.domain, a.selector, pq=a.pq)
         store.publish_local(a.domain, a.selector, key)
         if a.brand:
             store.add_brand(a.domain, a.brand)
-        print(f"Key created for {a.domain} (selector {a.selector}) and added to the local trust store.\n")
+        print(f"{alg_of(key)} key created for {a.domain} (selector {a.selector}) and added to the local trust store.\n")
         print("Publish ONE of these so any scanner in the world can verify:")
         print(f"  DNS TXT  {a.selector}._qrseal.{a.domain}  \"{dns_record(key)}\"")
+        if a.pq:
+            print("           (an ML-DSA-44 record is ~1.8 kB: split it into 255-byte strings; DNS-over-HTTPS handles it)")
         print(f"  HTTPS    https://{a.domain}/.well-known/qrseal.json")
-        print("           " + json.dumps({"keys": {a.selector: "ed25519:" + public_b64(key)}}))
+        print("           " + json.dumps({"keys": {a.selector: f"{alg_of(key)}:" + public_b64(key)}}))
     elif a.cmd == "make":
+        from .render import qr_png, qr_version
         key = store.load_key(a.domain, a.selector)
         exp = int(time.time() + a.days * 86400) if a.days else None
         sealed = seal_url(a.url, key, a.selector, a.label, exp)
         print(sealed)
-        print(f"({len(sealed)} chars, QR version {qr_version(sealed)} vs {qr_version(a.url)} unsealed)",
-              file=sys.stderr)
+        print(f"({len(sealed)} chars, QR version {qr_version(sealed)} vs {qr_version(a.url)} unsealed)", file=sys.stderr)
         if a.out:
             Path(a.out).write_bytes(qr_png(sealed, f"Sealed · {a.domain}"))
             print(f"wrote {a.out}", file=sys.stderr)
+    elif a.cmd == "batch":
+        from .render import qr_png
+        key = store.load_key(a.domain, a.selector)
+        exp = int(time.time() + a.days * 86400) if a.days else None
+        bt = Batch(a.id, expires=exp)
+        rows = list(_read_rows(Path(a.file)))
+        for url, label in rows:
+            bt.add(url, label)
+        manifest, urls = bt.sign(key, a.selector)
+        if a.dual:
+            ed = store.load_key(a.domain, a.dual)
+            urls = [seal_url(u, ed, a.dual, label, exp) for u, (_, label) in zip(urls, rows)]
+        out = Path(a.out); (out / "codes").mkdir(parents=True, exist_ok=True)
+        wk = out / ".well-known" / "qrseal" / "batch"; wk.mkdir(parents=True, exist_ok=True)
+        (wk / f"{a.id}.json").write_text(json.dumps(manifest, separators=(",", ":")))
+        (out / "urls.txt").write_text("\n".join(urls) + "\n")
+        for i, u in enumerate(urls):
+            (out / "codes" / f"{a.id}-{i:05d}.png").write_bytes(qr_png(u, f"Sealed · {a.domain}"))
+        store.save_manifest(a.domain, manifest)
+        print(f"Sealed {len(urls)} codes in batch '{a.id}' (ML-DSA-44, one signature for the whole batch).")
+        print(f"Publish {wk / (a.id + '.json')} at https://{a.domain}/.well-known/qrseal/batch/{a.id}.json")
+        print(f"Codes: {out / 'codes'}   URLs: {out / 'urls.txt'}")
     elif a.cmd == "verify":
         t = a.target
         if Path(t).is_file():
+            from .render import decode_image
             codes = decode_image(Path(t).read_bytes())
             if not codes:
                 sys.exit("no QR code found in image")
@@ -64,7 +109,8 @@ def main(argv=None):
         if a.json:
             print(json.dumps(res.to_dict(), indent=2, ensure_ascii=False))
         else:
-            print(("✅ " if res.safe_to_open else "⚠️  ") + res.headline())
+            pq = " (post-quantum)" if res.post_quantum else ""
+            print(("✅ " if res.safe_to_open else "⚠️  ") + res.headline() + pq)
             if res.label: print("   " + res.label)
             print("   → " + res.url)
             for w in res.warnings: print("   ! " + w)

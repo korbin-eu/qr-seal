@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import store
-from .core import Resolver, seal_url, verify
+from .core import Batch, Resolver, seal_url, verify
 from .render import decode_image, qr_png, qr_version
 
 STATIC = Path(__file__).parent / "static"
@@ -25,6 +25,15 @@ def ensure_demo():
         store.add_brand(DEMO_DOMAIN, "Voltway Mobility (demo brand)")
     if (LOOKALIKE, "demo") not in have:
         store.publish_local(LOOKALIKE, "demo", store.keygen(LOOKALIKE, "demo"))
+    if (DEMO_DOMAIN, "pq") not in have:
+        key = store.keygen(DEMO_DOMAIN, "pq", pq=True)
+        store.publish_local(DEMO_DOMAIN, "pq", key)
+        b = Batch("demo-2027")
+        b.add("https://voltway.example/p/s2?sn=EU27B0007", "Voltway S2 scooter, post-quantum seal")
+        manifest, urls = b.sign(key, "pq")
+        store.save_manifest(DEMO_DOMAIN, manifest)
+        store.save_json("demo-pq.json", {"url": seal_url(urls[0], store.load_key(DEMO_DOMAIN, "demo"), "demo",
+                                                          "Voltway S2 scooter, post-quantum seal")})
 
 
 def demos():
@@ -32,8 +41,10 @@ def demos():
     ev = store.load_key(LOOKALIKE, "demo")
     real = seal_url("https://voltway.example/p/s2?sn=EU27A0441", k, "demo",
                     "Voltway S2 scooter, product and battery passport")
+    pq = store.load_json("demo-pq.json", {}).get("url", real)
     return [
         ("genuine", "Genuine product code", real),
+        ("pq", "Post-quantum + classical seal", pq),
         ("tampered", "Serial number altered", real.replace("EU27A0441", "EU27A0999")),
         ("lookalike", "Look-alike site with its own key",
          seal_url("https://voltway-support.example/login", ev, "demo", "Voltway account login")),
@@ -45,7 +56,7 @@ def demos():
 
 
 def ctx():
-    return (Resolver(local=store.load_json("trust.json", {}), use_network=True),
+    return (Resolver(local=store.load_json("trust.json", {}), manifests=store.manifests(), use_network=True),
             store.load_json("brands.json", {}))
 
 

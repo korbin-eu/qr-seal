@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="37 -7 200 200" role="img" aria-label="Korbin">
+  <rect x="37" y="-7" width="200" height="200" rx="34" fill="#F4F6F8"/>
+  <g stroke="#0A0D12" stroke-width="1.4" opacity="0.4">
+    <line x1="60" y1="44" x2="104" y2="64"/>
+    <line x1="104" y1="64" x2="128" y2="74"/>
+    <line x1="128" y1="74" x2="150" y2="66"/>
+    <line x1="150" y1="66" x2="168" y2="78"/>
+    <line x1="168" y1="78" x2="214" y2="86"/>
+    <line x1="168" y1="78" x2="140" y2="92"/>
+    <line x1="128" y1="74" x2="84" y2="86"/>
+    <line x1="84" y1="86" x2="120" y2="110"/>
+    <line x1="120" y1="110" x2="92" y2="142"/>
+    <line x1="120" y1="110" x2="150" y2="118"/>
+    <line x1="140" y1="92" x2="120" y2="110"/>
+  </g>
+  <circle cx="168" cy="78" r="11" fill="#C99400" opacity="0.32"/>
+  <g fill="#0A0D12">
+    <circle cx="60" cy="44" r="3.4"/>
+    <circle cx="104" cy="64" r="3"/>
+    <circle cx="128" cy="74" r="3"/>
+    <circle cx="150" cy="66" r="3"/>
+    <circle cx="214" cy="86" r="3"/>
+    <circle cx="140" cy="92" r="2.8"/>
+    <circle cx="84" cy="86" r="2.8"/>
+    <circle cx="120" cy="110" r="3"/>
+    <circle cx="92" cy="142" r="3.2"/>
+    <circle cx="150" cy="118" r="2.8"/>
+  </g>
+  <circle cx="168" cy="78" r="5.2" fill="#C99400"/>
+</svg>

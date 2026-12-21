@@ -1,5 +1,5 @@
 const TONE = {VERIFIED:"ok", SIGNED:"warn", UNSEALED:"neutral", INVALID:"bad", NO_KEY:"bad",
-              EXPIRED:"bad", NOT_A_URL:"neutral", NO_CODE:"neutral"};
+              EXPIRED:"bad", UNAVAILABLE:"neutral", NOT_A_URL:"neutral", NO_CODE:"neutral"};
 const ICON = {ok:"✓", warn:"!", neutral:"?", bad:"✕"};
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function verdictHTML(r, opts={}){
@@ -12,7 +12,8 @@ function verdictHTML(r, opts={}){
   if (r.status==="INVALID") h += `<div class="vnote">The seal does not match this address. Someone changed the code or pasted a sticker over it. Do not enter any details.</div>`;
   if (r.status==="UNSEALED") h += `<div class="vnote">This is an ordinary QR code. It may be fine, but nothing proves who made it.</div>`;
   for (const w of (r.warnings||[])) h += `<div class="vwarn">⚠ ${esc(w)}</div>`;
-  if (r.key_source) h += `<div class="vmeta">key: ${esc(r.signer)} via ${esc(r.key_source)}${r.expires?` · valid until ${new Date(r.expires*1000).toLocaleDateString()}`:""}</div>`;
+  if (r.post_quantum) h += `<div class="vmeta" style="color:var(--acc)">◆ post-quantum seal (ML-DSA-44 batch)</div>`;
+  if (r.key_source) h += `<div class="vmeta">${esc(r.seal||"")} · key: ${esc(r.signer)} via ${esc(r.key_source)}${r.expires?` · valid until ${new Date(r.expires*1000).toLocaleDateString()}`:""}</div>`;
   if (opts.open && r.url && r.status!=="NOT_A_URL")
     h += `<a class="vbtn ${r.safe_to_open?"":"ghost"}" href="${esc(r.url)}" rel="noopener noreferrer">${r.safe_to_open?"Open":"Open anyway"}</a>`;
   return h + `</div></div>`;

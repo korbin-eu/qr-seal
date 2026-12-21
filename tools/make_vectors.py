@@ -1,0 +1,78 @@
+"""Generate test-vectors/qrseal-v1.json: shared conformance cases for every QR Seal implementation.
+Keys come from fixed seeds so the file is reproducible except for ML-DSA signatures (randomised by design)."""
+import json, hashlib
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
+from qrseal.core import Batch, Resolver, seal_url, verify, public_b64
+
+seed = lambda s: hashlib.sha256(s.encode()).digest()
+ed = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-ed25519"))
+other = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-other"))
+pq = MLDSA44PrivateKey.from_seed_bytes(seed("qrseal-vectors-mldsa44"))
+NOW = 1798761600  # 2027-01-01T00:00:00Z
+trust = {"voltway.example": {"qr1": "ed25519:" + public_b64(ed), "pq1": "ml-dsa-44:" + public_b64(pq),
+                             "old": "", "pqonly": "ml-dsa-44:" + public_b64(ed)},
+         "voltway-support.example": {"qr1": "ed25519:" + public_b64(other)},
+         "strict.example": {"qr1": "ed25519:" + public_b64(ed), "_pq": "required"}}
+brands = {"voltway.example": {"name": "Voltway Mobility"}}
+
+b = Batch("vec-2027", expires=NOW + 86400 * 365)
+salts = [seed(f"salt{i}")[:16] for i in range(3)]
+for i in range(3):
+    b.add(f"https://voltway.example/p/s2?sn=VEC{i}", label=f"Voltway S2 #{i}", salt=salts[i])
+manifest, pq_urls = b.sign(pq, "pq1")
+attacker = MLDSA44PrivateKey.from_seed_bytes(seed("qrseal-vectors-attacker"))
+bf = Batch("vec-forged", expires=NOW + 86400 * 365)
+for i in range(3):
+    bf.add(f"https://voltway.example/p/s2?sn=VEC{i}", label=f"Voltway S2 #{i}", salt=salts[i])
+forged, _ = bf.sign(attacker, "pq1")
+manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged}}
+R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged}, use_network=False)
+
+U = "https://parking.voltway.example/pay?meter=4411"
+genuine = seal_url(U, ed, "qr1", "Parking payment, meter 4411", NOW + 3600)
+cases = [
+    ("qs1 genuine (subdomain, key on parent)", genuine),
+    ("qs1 url altered", genuine.replace("4411", "9999")),
+    ("qs1 label altered", genuine.replace(genuine.split(".")[-2], "QUJD")),
+    ("qs1 seal moved to another site", "https://evil.example/x#" + genuine.split("#", 1)[1]),
+    ("qs1 look-alike domain with its own key", seal_url("https://voltway-support.example/login", other, "qr1", "Voltway account login")),
+    ("qs1 forged with wrong key", seal_url(U, other, "qr1", "x")),
+    ("qs1 expired", seal_url(U, ed, "qr1", "", NOW - 1)),
+    ("qs1 revoked selector", seal_url(U, ed, "old", "")),
+    ("qs1 unknown selector", seal_url(U, ed, "nope", "")),
+    ("qs1 key record with wrong algorithm", seal_url(U, ed, "pqonly", "")),
+    ("qs1 on pq=required domain", seal_url("https://strict.example/a", ed, "qr1", "")),
+    ("qs1 keeps original fragment", seal_url("https://voltway.example/a#section-2", ed, "qr1", "x")),
+    ("qs1 upper-case host", seal_url("https://VOLTWAY.example/A", ed, "qr1", "x")),
+    ("unsealed", U),
+    ("not a url", "WIFI:S:home;T:WPA;P:secret;;"),
+    ("malformed seal", U + "#~qs1.qr1.0.AAAA"),
+    ("punycode host warning", "https://xn--voltwy-cua.example/"),
+    ("qs2 genuine", pq_urls[1]),
+    ("qs2 url altered", pq_urls[1].replace("VEC1", "VEC2")),
+    ("qs2 wrong index", pq_urls[1].replace(".vec-2027.1.", ".vec-2027.0.")),
+    ("qs2 batch not published", pq_urls[1].replace(".vec-2027.", ".vec-2099.")),
+    ("dual seal qs2+qs1", seal_url(pq_urls[2], ed, "qr1", "Voltway S2 #2")),
+    ("qs1 with port and case-sensitive path", seal_url("https://voltway.example:8443/Pay/A?b=C", ed, "qr1", "x")),
+    ("qs1 upper-case scheme", seal_url("HTTPS://voltway.example/x", ed, "qr1", "x")),
+    ("qs1 seal on http url is refused by issuers; plain http unsealed", "http://voltway.example/x"),
+    ("control character in url", "https://voltway.example/a\tb#~qs1.qr1.0..AAAA"),
+    ("unicode label", seal_url("https://voltway.example/u", ed, "qr1", "Parkeerautomaat Groenplaats — Antwerpen ✓")),
+    ("future qs3 seal is skipped when qs1 is present", seal_url("https://voltway.example/f", ed, "qr1", "x") + "~qs3.zz.whatever"),
+    ("only an unknown future seal fails closed", "https://voltway.example/f#~qs3.zz.whatever"),
+    ("qs2 manifest root re-signed by attacker key is rejected", pq_urls[0].replace("vec-2027", "vec-forged")),
+]
+out = []
+for name, text in cases:
+    r = verify(text, R, brands, now=NOW)
+    out.append({"name": name, "input": text,
+                "expect": {"status": r.status, "seal": r.seal, "signer": r.signer, "label": r.label,
+                           "brand": r.brand, "url": r.url, "warnings": len(r.warnings)}})
+doc = {"spec": "QR Seal 1.0", "now": NOW, "trust": trust, "brands": brands, "manifests": manifests,
+       "note": "Implementations MUST produce the expected status for every case. "
+               "Use 'trust' as the key store and 'manifests' as published batch manifests; no network.",
+       "cases": out}
+Path("test-vectors/qrseal-v1.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False))
+for c in out: print(f"{c['expect']['status']:12s} {c['name']}")

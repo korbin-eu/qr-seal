@@ -1,90 +1,168 @@
-# QR Seal — specification, draft v0.2
+# QR Seal — specification 1.0
 
-Status: **draft**, published by [Korbin](https://korbin.eu). Breaking changes are possible before v1.0.
+Status: **1.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Conformance: an implementation is conformant when it produces the expected result for every case
+in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
-## 1. Goal
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119.
 
-Let a scanner prove who issued a QR code that carries an `https` URL, *before* the URL is
+## 1. Goal and design
+
+QR Seal lets a scanner prove who issued a QR code that carries an `https` URL *before* the URL is
 opened, without breaking any existing scanner.
 
-## 2. Sealed URL (format `qs1`)
+1. The proof (a **seal**) sits at the end of the URL fragment. Fragments are never sent to web
+   servers, and scanners that don't know QR Seal open the URL as usual.
+2. Issuer keys are published under the issuer's own domain (DNS TXT or HTTPS), so there is no
+   central authority, and a seal is only valid for URLs on that domain or its subdomains.
+3. Two seal formats exist:
+   - **`qs1`**: classical, verifiable offline.
+   - **`qs2`**: post-quantum, verified online against a signed batch manifest.
+   A code MAY carry both.
+
+## 2. Sealed URL
 
 ```
-<base-url>#[original-fragment]~qs1.<selector>.<expiry>.<label>.<signature>
+sealed = base-url "#" [original-fragment] 1*seal
+seal   = qs1-seal / qs2-seal
+qs1-seal = "~qs1." selector "." expiry "." label "." signature
+qs2-seal = "~qs2." selector "." batch "." index "." expiry "." label "." salt
 ```
 
 | Field | Rule |
 |---|---|
-| `~qs1.` | Marker and format version |
-| selector | `[a-z0-9-]{1,32}`; names the issuer key |
-| expiry | Unix seconds in base36, or `0` for none |
-| label | base64url (no padding) of a UTF-8 description; may be empty |
-| signature | base64url (no padding) of an Ed25519 signature (64 bytes) |
+| selector, batch | `[a-z0-9-]{1,32}` |
+| expiry | Unix seconds in lower-case base36 (`[0-9a-z]{1,12}`), or `0` for none |
+| index | Position in the batch, base36 |
+| label | base64url (RFC 4648 §5, no padding) of a UTF-8 description; MAY be empty |
+| signature | base64url of an Ed25519 signature (64 bytes) |
+| salt | base64url of 16 random bytes |
 
-- Only `https://` URLs may be sealed. URLs with userinfo (`user@host`) must be refused.
-- `base-url` is the scanned text with the seal removed, and a `#` left empty removed too.
-  Scheme and host are lower-cased; every other character is signed exactly as it stands.
-- Signed message: `"QRS1" 0x00 base-url 0x00 selector 0x00 expiry 0x00 label`.
+### 2.1 Splitting and the base URL
+
+1. The seal part starts at the first match of `~qs[0-9].` in the scanned text. Everything before it
+   is the **raw base**. If the raw base ends in `#`, that `#` is removed.
+2. Seals are split at each `~qs[0-9].`. A code MUST NOT carry two seals of the same format.
+3. The **canonical base** is the raw base with scheme and host lower-cased. Every other character
+   (port, path, query, original fragment) is kept exactly as it stands.
+4. Issuers MUST NOT seal URLs that are not `https`, or that contain userinfo (`user@host`).
+   Scanners MUST treat text whose raw base contains a character in U+0000–U+0020 or U+007F as
+   "not a web address".
+
+### 2.2 qs1 signature
+
+```
+message = "QRS1" 0x00 canonical-base 0x00 selector 0x00 expiry 0x00 label-utf8
+signature = Ed25519(issuer key, message)
+```
+
+### 2.3 qs2 batch seal
+
+The issuer collects up to **65 536** codes into a batch and signs them all at once.
+
+```
+leaf-data(i) = "QRS2-LEAF" 0x00 batch 0x00 uint32be(i) 0x00 salt 0x00 canonical-base 0x00 label-utf8 0x00 expiry
+leaf(i)      = SHA-256(0x00 || leaf-data(i))
+root         = Merkle tree hash over leaf(0..n-1)          (RFC 9162 §2.1.1)
+root-message = "QRS2-ROOT" 0x00 batch 0x00 selector 0x00 uint32be(n) 0x00 root 0x00 expiry
+root-sig     = ML-DSA-44.Sign(issuer key, root-message, context = "QRS2")   (FIPS 204)
+```
+
+All codes in a batch share one expiry. The issuer publishes the **batch manifest** at
+`https://<key-domain>/.well-known/qrseal/batch/<batch>.json`:
+
+```json
+{"v":"QRS2","batch":"launch-2027","selector":"pq1","alg":"ml-dsa-44","size":3,
+ "exp":"0","root":"<b64u>","sig":"<b64u>","leaves":["<b64u>", "..."]}
+```
+
+Scanners download the whole manifest, not a per-code proof, so the issuer cannot tell which code
+in the batch was scanned.
 
 ## 3. Issuer keys
 
-Primary: DNS TXT at `<selector>._qrseal.<domain>`:
+### 3.1 DNS (primary)
 
 ```
-v=QRS1; k=ed25519; p=<base64url public key>[; pq=required]
+<selector>._qrseal.<domain>  TXT  "v=QRS1; k=<alg>; p=<base64url public key>[; pq=required]"
 ```
 
-Fallback: `https://<host>/.well-known/qrseal.json`:
+- `k` is `ed25519` (default) or `ml-dsa-44`. An ML-DSA-44 key (1312 bytes) needs a TXT record split
+  into 255-byte character strings. Scanners MUST concatenate the strings.
+- An empty `p=` revokes the selector.
+- `pq=required` means the domain accepts only post-quantum (`qs2`) seals.
+
+### 3.2 HTTPS (fallback)
+
+`https://<host>/.well-known/qrseal.json`:
 
 ```json
-{"keys": {"qr1": "ed25519:<base64url key>"}, "revoked": [], "pq": "required"}
+{"keys": {"qr1": "ed25519:<b64u>", "pq1": "ml-dsa-44:<b64u>"}, "revoked": [], "pq": "required"}
 ```
 
-- **Search order:** the URL's host, then each parent domain (never a bare top-level
-  domain), then the `.well-known` file on the host.
-- **Revocation:** an empty `p=` (or the selector listed in `revoked`) means the key is
-  revoked.
-- **Algorithm agility:** `k` names the algorithm. A `qs1` seal is valid only with
-  `k=ed25519`. A scanner must fail closed on any algorithm it doesn't know.
-- **Downgrade protection:** `pq=required` means the domain accepts only post-quantum
-  seals. Scanners must then reject `qs1` seals for that domain.
+### 3.3 Lookup order
 
-## 4. Verification result
+For a URL host `a.b.example.com`, scanners MUST look for the selector under `a.b.example.com`,
+then `b.example.com`, then `example.com`. They MUST NOT look under a bare top-level domain.
 
-| Status | Condition | Scanner shows |
-|---|---|---|
-| VERIFIED | Valid signature and the key domain is in a trusted brand registry | Green, brand name |
-| SIGNED | Valid signature, domain not in a registry | Amber, the domain, prominently |
-| UNSEALED | No seal | Neutral |
-| INVALID | Signature mismatch, malformed seal, or `pq=required` violated | Red |
-| NO_KEY | Key not found, revoked or unsupported algorithm | Red |
-| EXPIRED | Valid signature, past expiry | Red |
+1. DNS TXT, from the most specific domain to the least specific.
+2. If DNS gives no record at all, the `.well-known` file on the URL host.
 
-Scanners should also warn about punycode (look-alike) hosts, plain `http`, and userinfo in
-URLs. They must never open a red verdict automatically.
+The first record found decides the result. A key MUST be used only with the seal format its
+algorithm belongs to (`qs1`: `ed25519`; `qs2`: `ml-dsa-44`). For any other combination,
+scanners MUST fail closed with `NO_KEY`.
+
+## 4. Verification
+
+Scanners check seals from strongest to weakest: `qs2` first, then `qs1`.
+
+1. Missing or revoked key, or unsupported algorithm → try the next seal. If none is left,
+   `NO_KEY`.
+2. `qs2` manifest unreachable → try the next seal. If none is left, `UNAVAILABLE`.
+3. Any seal that is present but does not verify → `INVALID` immediately. A wrong seal means the
+   code was changed.
+4. A `qs1` seal under a key marked `pq=required` → `INVALID`. This is downgrade protection.
+5. Valid seal past its expiry → `EXPIRED`.
+6. Valid seal → `VERIFIED` if the key domain is in a trusted brand registry, else `SIGNED`.
+
+| Status | Scanner shows |
+|---|---|
+| VERIFIED | Green, the verified brand name |
+| SIGNED | Amber, the key domain in prominent text |
+| UNSEALED | Neutral: ordinary QR code |
+| UNAVAILABLE | Neutral: could not check right now |
+| INVALID, NO_KEY, EXPIRED | Red |
+| NOT_A_URL | Neutral |
+
+- Scanners MUST NOT open a red verdict automatically.
+- Scanners SHOULD warn about punycode (`xn--`) labels, plain `http`, and userinfo in URLs.
+- Scanners SHOULD offer to read the verdict and label aloud.
 
 ## 5. Brand registry
 
-A brand registry maps domains to verified legal names (and later logos). It is published
-as a signed file. Every change is appended to a public, append-only log, so anyone can
-audit issued badges. Scanners may trust more than one registry.
+A brand registry maps key domains to verified legal names (and later logos). It is published as
+a signed file, and every change is appended to a public, append-only log. Scanners MAY trust
+several registries. Domain verification is free by design. Brand verification is a service that
+registry operators MAY charge for.
 
-## 6. Roadmap
+## 6. Security considerations
 
-- **v0.3:** JavaScript verifier; public verify page; signed registry format.
-- **`qs2`, post-quantum batch seals:**
-  - The issuer builds a Merkle tree over a batch of codes and signs the root once with
-    ML-DSA (FIPS 204).
-  - A code carries `batch-id.index`; the scanner fetches the signed root and the proof
-    from the issuer's domain.
-  - Security then rests on hash functions.
-  - During migration, codes carry both a `qs1` and a `qs2` seal.
-- **Inline post-quantum** (FN-DSA, about 666 bytes) for large printed codes once FIPS 206
-  is final.
+- **Trust anchor.** The issuer's DNS is the trust anchor. Issuers SHOULD use DNSSEC, a registrar
+  lock and hardware-key 2FA.
+- **Signing keys.** Keys SHOULD live in hardware or a KMS, never on a web server. Use short
+  expiries and rotate selectors.
+- **Look-alike domains.** A seal proves who controls a domain, not who a company is. A scammer
+  can seal their own look-alike domain. That is why `SIGNED` is amber and why the brand
+  registry exists.
+- **Copied codes.** A copy of a genuine code leads only to the genuine URL. Single-use tickets
+  still need server-side checks.
+- **Quantum computers.** `qs1` (Ed25519) is deprecated by NIST after 2030. Issuers SHOULD move to
+  `qs2` or dual seals, and set `pq=required` once their codes carry `qs2`.
+- **Privacy.** Scanners fetch keys and manifests from the issuer domain. DNS-over-HTTPS and
+  whole-batch manifests limit what the issuer learns.
 
-## 7. Security notes
+## 7. Versioning
 
-- Keep signing keys in a hardware key or a cloud KMS, never on a web server.
-- Use short expiry dates and rotate selectors.
-- Protect the issuer domain with DNSSEC, a registrar lock and hardware-key 2FA: DNS is the
-  trust anchor.
+New seal formats use a new digit (`~qs3.`). Scanners MUST skip seals in formats they don't know
+when the code also carries a seal they do know. A code that carries only unknown formats is
+`INVALID`, so it fails closed.

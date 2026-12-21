@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from cryptography.hazmat.primitives import serialization as s
-from .core import new_key, public_b64
+from .core import alg_of, new_key, new_pq_key, public_b64
 
 HOME = Path(os.environ.get("QRSEAL_HOME", Path.home() / ".qrseal"))
 
@@ -23,8 +23,8 @@ def save_json(name, obj):
     _p(name).write_text(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
-def keygen(domain: str, selector: str):
-    key = new_key()
+def keygen(domain: str, selector: str, pq: bool = False):
+    key = new_pq_key() if pq else new_key()
     kd = _p("keys")
     kd.mkdir(exist_ok=True)
     pem = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption())
@@ -61,4 +61,14 @@ def add_brand(domain: str, name: str):
 
 
 def publish_local(domain, selector, key):
-    trust(domain, selector, public_b64(key))
+    trust(domain, selector, f"{alg_of(key)}:{public_b64(key)}")
+
+
+def save_manifest(domain: str, manifest: dict):
+    m = load_json("manifests.json", {})
+    m.setdefault(domain, {})[manifest["batch"]] = manifest
+    save_json("manifests.json", m)
+
+
+def manifests():
+    return {(d, b): m for d, bs in load_json("manifests.json", {}).items() for b, m in bs.items()}

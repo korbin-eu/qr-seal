@@ -1,0 +1,26 @@
+{
+  "name": "qrseal",
+  "version": "1.0.0",
+  "description": "Verify QR Seal codes: verifiable QR codes that still work in every camera app. An open standard by Korbin.",
+  "type": "module",
+  "main": "./src/qrseal.js",
+  "types": "./src/qrseal.d.ts",
+  "exports": { ".": { "types": "./src/qrseal.d.ts", "default": "./src/qrseal.js" } },
+  "files": ["src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node test/vectors.test.mjs && node test/dns.test.mjs",
+    "build": "esbuild src/browser.js --bundle --minify --format=iife --global-name=QRSeal --outfile=dist/qrseal.min.js"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.9.0",
+    "@noble/hashes": "^1.8.0",
+    "@noble/post-quantum": "^0.4.0"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" },
+  "engines": { "node": ">=18" },
+  "keywords": ["qr-code", "qr", "security", "phishing", "quishing", "signature", "ed25519", "ml-dsa", "post-quantum"],
+  "homepage": "https://github.com/korbin-eu/qr-seal",
+  "repository": { "type": "git", "url": "git+https://github.com/korbin-eu/qr-seal.git", "directory": "js" },
+  "author": "Korbin (https://korbin.eu)",
+  "license": "MIT"
+}

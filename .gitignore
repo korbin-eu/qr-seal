@@ -4,3 +4,5 @@ __pycache__/
 build/
 dist/
 *.pem
+js/node_modules/
+js/dist/

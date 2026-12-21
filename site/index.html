@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QR Seal by Korbin: verifiable QR codes that still work in every camera app</title>
+<meta name="description" content="QR Seal is an open standard that lets a scanner prove who made a QR code before it opens. Works in every camera app. Post-quantum ready. By Korbin.">
+<meta property="og:title" content="QR Seal: verifiable QR codes that still work in every camera app">
+<meta property="og:description" content="An open standard by Korbin. Signed QR codes, keys in DNS, post-quantum ready.">
+<meta property="og:image" content="https://korbin-eu.github.io/qr-seal/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0A0D12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Sora';font-weight:800;font-display:block;src:url('fonts/sora-800-korbin.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:300 700;font-display:swap;src:url('fonts/space-grotesk-latin.woff2') format('woff2')}
+@font-face{font-family:'Space Mono';font-weight:400;font-display:swap;src:url('fonts/space-mono-400-latin.woff2') format('woff2')}
+:root{--bg:#0A0D12;--ink:#EDF1F6;--muted:#95A0AF;--quiet:#7D8796;--acc:#FFD34E;--hair:rgba(255,255,255,.14);--line:rgba(255,255,255,.10);
+ --panel:#121721;--ok:#3DD68C;--warn:#FFB547;--bad:#FF6B6B;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) radial-gradient(circle at 80% 0%,rgba(53,198,232,.07),transparent 45%) no-repeat;color:var(--ink);
+ font:17px/1.55 'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}.w{max-width:1120px;margin:0 auto;padding:0 24px}
+.mono{font-family:'Space Mono',monospace;letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--quiet)}
+.acc{color:var(--acc)}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,13,18,.85);backdrop-filter:blur(10px);z-index:5}
+nav .w{display:flex;align-items:center;gap:18px;height:64px}
+.wm{font-family:'Sora';font-weight:800;font-size:20px;letter-spacing:-.01em;text-transform:uppercase;text-decoration:none}
+nav .sep{border-left:1px solid var(--hair);height:18px}
+nav .links{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:15px}
+nav .links a{text-decoration:none;color:var(--muted)}nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--acc);color:var(--bg)}.btn.ghost{border:1px solid var(--hair);background:transparent;color:var(--ink)}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+nav .btn{padding:8px 14px;font-size:14px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding:84px 0 64px}
+h1{font-size:84px;font-weight:500;letter-spacing:-.035em;line-height:1;margin:18px 0 0}
+.lead{font-size:24px;font-weight:300;color:var(--muted);margin:22px 0 32px;max-width:560px;line-height:1.35}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.tile{position:relative;justify-self:center;background:#F4F6F8;border-radius:24px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.tile img{display:block;width:300px;height:auto;image-rendering:pixelated}
+.tile .eye{position:absolute;top:-14px;right:-14px;width:30px;height:30px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 10px rgba(255,211,78,.22),0 0 0 22px rgba(255,211,78,.1)}
+.chip{position:absolute;left:-90px;bottom:-26px;background:rgba(18,23,33,.95);border:1px solid var(--hair);border-radius:14px;padding:12px 16px;min-width:290px}
+.chip b{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:6px}
+.dot{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:var(--bg);font-size:12px;font-weight:700;flex:0 0 20px}
+section{padding:72px 0;border-top:1px solid var(--line)}
+h2{font-size:40px;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:14px 0 14px}
+.sub{color:var(--muted);font-weight:300;font-size:19px;max-width:720px;margin:0 0 30px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card .n{font-family:'Space Mono';color:var(--acc);font-size:13px}
+.card h3{margin:8px 0 6px;font-size:20px;font-weight:500}.card p{margin:0;color:var(--muted);font-size:15px}
+code,pre{font-family:'Space Mono',monospace;font-size:13px}
+pre{background:#0E121A;border:1px solid var(--line);border-radius:14px;padding:16px 18px;overflow:auto;color:var(--muted);margin:0}
+pre b{color:var(--ink);font-weight:400}pre i{color:var(--acc);font-style:normal}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+.stat .big{font-size:52px;font-weight:500;letter-spacing:-.03em}.stat p{color:var(--muted);margin:4px 0 0;font-size:15px}
+.stat a{color:var(--quiet);font-family:'Space Mono';font-size:11px}
+.demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.demos img{display:block;width:150px;margin:6px auto 14px;background:#F4F6F8;border-radius:12px;padding:6px;image-rendering:pixelated}
+.verdict{display:flex;gap:10px;border-radius:12px;padding:12px;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.verdict .h{font-weight:500}.verdict .u{font-family:'Space Mono';font-size:11px;color:var(--quiet);word-break:break-all;margin-top:4px}
+.verdict .m{font-family:'Space Mono';font-size:11px;margin-top:6px}
+.v-ok{border-color:rgba(61,214,140,.3);background:rgba(61,214,140,.08)}.v-ok .h{color:var(--ok)}.v-ok .dot{background:var(--ok)}
+.v-warn{border-color:rgba(255,181,71,.3);background:rgba(255,181,71,.08)}.v-warn .h{color:var(--warn)}.v-warn .dot{background:var(--warn)}
+.v-bad{border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.08)}.v-bad .h{color:var(--bad)}.v-bad .dot{background:var(--bad)}
+.v-neutral .dot{background:var(--quiet)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);background:#0E121A;border:1px solid var(--hair);border-radius:12px;padding:12px;min-height:96px}
+textarea:focus{outline:none;border-color:var(--acc)}
+label.file{display:inline-flex;margin-top:10px}
+#scan{position:fixed;inset:0;background:#000;z-index:20;display:none}
+#scan.on{display:block}#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .frame{position:absolute;left:50%;top:42%;width:64vmin;height:64vmin;transform:translate(-50%,-50%);border:2px solid var(--acc);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+#scan .top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 18px}
+#scan .sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--hair);border-radius:18px;padding:14px;display:none}
+#scan .sheet.on{display:block}#scan .row{display:flex;gap:8px;margin-top:10px}#scan .row .btn{flex:1;justify-content:center}
+footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--quiet);font-size:13px}
+footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:860px){.hero,.two,.steps,.stats{grid-template-columns:1fr}h1{font-size:60px}.chip{left:-10px}nav .links a.hide{display:none}.tile img{width:240px}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a class="wm" href="https://korbin.eu">Korbin</a><span class="sep"></span><span class="mono">QR Seal</span>
+ <div class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#issuers">Issuers</a><a class="hide" href="https://github.com/korbin-eu/qr-seal/blob/main/SPEC.md">Spec</a><a href="https://github.com/korbin-eu/qr-seal">GitHub</a><button class="btn gold" data-scan>Scan</button></div></div></nav>
+
+<main class="w">
+<div class="hero">
+ <div>
+  <div class="mono">Open standard · <span class="acc">v1.0</span> · MIT</div>
+  <h1>QR Seal</h1>
+  <p class="lead">Verifiable QR codes that still work in every camera app. See who made a code before you open it.</p>
+  <div class="ctas"><button class="btn gold" data-scan>Scan a code</button><a class="btn ghost" href="https://github.com/korbin-eu/qr-seal">View on GitHub</a></div>
+ </div>
+ <div class="tile"><img src="codes/genuine.png" alt="A sealed QR code"><span class="eye"></span>
+  <div class="chip"><div class="mono" style="font-size:10px">Scanned · key via DNS</div><b><span class="dot" style="background:var(--ok)">✓</span>Verified · Voltway Mobility</b></div></div>
+</div>
+</main>
+
+<section><div class="w">
+ <div class="mono">Why</div><h2>A QR code can't tell you who made it.</h2>
+ <p class="sub">A sticker over a parking meter or a code in an email looks exactly like the real thing. Phishing through QR codes ("quishing") is growing fast.</p>
+ <div class="stats">
+  <div class="stat"><div class="big">+146%</div><p>QR-code phishing in Q1 2026, from 7.6 to 18.7 million detections a month.</p><a href="https://www.techradar.com/pro/security/qr-code-phishing-surges-146-percent-as-microsoft-detects-and-analyzes-8-3-billion-phishing-threats-in-q1-2026-attackers-are-changing-tactics-to-bypass-security">Microsoft via TechRadar</a></div>
+  <div class="stat"><div class="big">11%</div><p>of phishing emails in the first half of 2026 contained a QR code.</p><a href="https://www.eset.com/blog/en/business-topics/prevention-and-awareness/qr-code-phishing-slip-past-corporate-security-measures">ESET Threat Report H1 2026</a></div>
+  <div class="stat"><div class="big">2035</div><p>NIST disallows today's elliptic-curve signatures. QR Seal is post-quantum ready from v1.0.</p><a href="https://postquantum.com/security-pqc/nist-ir-8547-final/">NIST IR 8547</a></div>
+ </div>
+</div></section>
+
+<section id="how"><div class="w">
+ <div class="mono">How it works</div><h2>A signature hidden where no scanner looks.</h2>
+ <p class="sub">No new app, no new code format, no central authority. Just a seal at the end of the link and a key in the issuer's DNS.</p>
+ <div class="steps">
+  <div class="card"><div class="n">01</div><h3>Still a normal QR code</h3><p>The seal sits after the <code>#</code> in the URL. Browsers never send it to servers, and every camera app opens the link as usual.</p></div>
+  <div class="card"><div class="n">02</div><h3>Key in the issuer's DNS</h3><p>The issuer publishes a public key at <code>qr1._qrseal.example.com</code>, like DKIM for email. A seal only works for that domain.</p></div>
+  <div class="card"><div class="n">03</div><h3>Checked before it opens</h3><p>A QR Seal scanner shows who signed the code, reads it aloud, and blocks codes that were altered or pasted over.</p></div>
+ </div>
+ <pre style="margin-top:20px"><b>https://voltway.example/p/s2?sn=EU27A0441</b>#<i>~qs1</i>.qr1.0.Vm9sdHdheSBTMi4uLg.4Hc2…(Ed25519 signature)</pre>
+</div></section>
+
+<section id="try"><div class="w">
+ <div class="mono">Try it</div><h2>Six codes, six verdicts.</h2>
+ <p class="sub">These verdicts are computed live in your browser by the open-source verifier. Scan them with your normal camera too: they still open.</p>
+ <div class="demos" id="demos"></div>
+</div></section>
+
+<section><div class="w two">
+ <div><div class="mono">Check any code</div><h2>Paste a link or upload a photo.</h2>
+  <p class="sub" style="font-size:16px">Everything runs in your browser. Keys are fetched over DNS-over-HTTPS.</p></div>
+ <div class="card"><textarea id="paste" placeholder="https://…"></textarea>
+  <div class="ctas" style="margin-top:10px"><button class="btn gold" id="check">Verify</button><label class="btn ghost file">Upload photo<input type="file" accept="image/*" id="photo" hidden></label></div>
+  <div id="out" style="margin-top:14px"></div></div>
+</div></section>
+
+<section id="issuers"><div class="w two">
+ <div><div class="mono">For issuers</div><h2>Seal your codes in three commands.</h2>
+  <p class="sub" style="font-size:16px">Brands, parking operators, ticketing, packaging. Domain verification is free. A <b>verified brand</b> badge comes from a brand registry.</p></div>
+ <pre><b>pip install qrseal</b>
+qrseal keygen example.com --selector qr1
+<i># publish the printed DNS TXT record, then:</i>
+qrseal make https://example.com/pay?m=4411 \
+  --domain example.com --label "Parking, meter 4411" -o code.png
+
+<i># post-quantum: one ML-DSA signature for 65 536 codes</i>
+qrseal keygen example.com --selector pq1 --pq
+qrseal batch urls.csv --domain example.com --id launch --dual qr1 -o out/</pre>
+</div></section>
+
+<section><div class="w two">
+ <div><div class="mono">For scanner apps</div><h2>Add verification in one call.</h2>
+  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 30 conformance vectors. Audited noble cryptography only.</p></div>
+ <pre><b>npm install qrseal</b>
+
+import { verify } from 'qrseal';
+const r = await verify(scannedText);
+if (r.status === 'VERIFIED') show(`✓ ${r.brand}`);
+else if (!r.safeToOpen) warn(r.headline);</pre>
+</div></section>
+
+<section><div class="w">
+ <div class="mono">Post-quantum</div><h2>Ready for the day quantum computers can forge signatures.</h2>
+ <p class="sub"><code>qs2</code> batch seals sign a Merkle tree of up to 65 536 codes once with ML-DSA-44 (FIPS 204). Each code carries a short reference instead of a 2.4 kB signature, so a post-quantum seal is <b>shorter</b> than a classical one. Domains can publish <code>pq=required</code> to block downgrade attacks.</p>
+</div></section>
+</main>
+
+<footer><div class="w"><div><span class="wm" style="font-size:16px">Korbin</span> · We build the system your idea runs on. · <a href="https://korbin.eu">korbin.eu</a></div>
+<div>QR Seal is MIT-licensed. “QR Code” is a registered trademark of DENSO WAVE INCORPORATED; not affiliated.</div></div></footer>
+
+<div id="scan" aria-modal="true" role="dialog"><video id="v" playsinline muted></video><div class="frame"></div>
+ <div class="top"><span><span class="wm" style="font-size:16px">Korbin</span> <span class="mono" style="margin-left:8px">QR Seal scanner</span></span><button class="btn ghost" id="close" style="padding:6px 12px">Close</button></div>
+ <div class="sheet" id="sheet"><div id="res"></div><div class="row"><button class="btn ghost" id="again">Scan again</button><button class="btn ghost" id="say">Read aloud</button></div></div></div>
+<canvas id="c" hidden></canvas>
+
+<script src="qrseal.min.js"></script><script src="jsQR.js"></script>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TONE={VERIFIED:"ok",SIGNED:"warn",INVALID:"bad",NO_KEY:"bad",EXPIRED:"bad"};
+let demo, resolver;
+function card(r,open){const t=TONE[r.status]||"neutral",icon={ok:"✓",warn:"!",bad:"✕",neutral:"?"}[t];
+ let h=`<div class="verdict v-${t}"><span class="dot">${icon}</span><div style="min-width:0"><div class="h">${esc(r.headline)}</div>`;
+ if(r.label&&r.safeToOpen)h+=`<div>${esc(r.label)}</div>`;
+ if(r.url)h+=`<div class="u">${esc(r.url)}</div>`;
+ if(r.status==="SIGNED")h+=`<div class="m" style="color:var(--muted)">Only the owner of ${esc(r.signer)} could make this. Nobody verified who that is.</div>`;
+ if(r.postQuantum)h+=`<div class="m acc">◆ post-quantum seal · ML-DSA-44</div>`;
+ for(const w of r.warnings)h+=`<div class="m" style="color:var(--warn)">⚠ ${esc(w)}</div>`;
+ if(open&&r.url&&r.status!=="NOT_A_URL")h+=`<a class="btn ${r.safeToOpen?"gold":"ghost"}" style="margin-top:10px;padding:9px 16px" href="${esc(r.url)}" rel="noopener noreferrer">${r.safeToOpen?"Open":"Open anyway"}</a>`;
+ return h+"</div></div>"}
+const check=t=>QRSeal.verify(t,{resolver,brands:demo.brands});
+async function decodeFile(f){const img=await createImageBitmap(f),c=document.getElementById("c");c.width=img.width;c.height=img.height;
+ const x=c.getContext("2d");x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height);const q=jsQR(d.data,c.width,c.height);return q&&q.data}
+fetch("demo.json").then(r=>r.json()).then(async d=>{demo=d;resolver=new QRSeal.Resolver({local:d.trust,manifests:d.manifests});
+ const el=document.getElementById("demos");
+ for(const c of d.codes){const r=await check(c.text);el.insertAdjacentHTML("beforeend",`<div class="card"><h3 style="font-size:16px;margin:0 0 6px">${esc(c.title)}</h3><img src="codes/${c.slug}.png" alt="QR code: ${esc(c.title)}">${card(r)}</div>`)}});
+document.getElementById("check").onclick=async()=>{document.getElementById("out").innerHTML=card(await check(document.getElementById("paste").value),true)};
+document.getElementById("photo").onchange=async e=>{const t=await decodeFile(e.target.files[0]);document.getElementById("out").innerHTML=t?card(await check(t),true):card({status:"NOT_A_URL",headline:"No QR code found in the photo",warnings:[]})};
+// camera scanner
+const S=document.getElementById("scan"),V=document.getElementById("v"),C=document.getElementById("c");let busy=false,last=null,stream=null;
+function speak(r){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(r.spoken))}catch(e){}}
+async function show(t){last=await check(t);document.getElementById("res").innerHTML=card(last,true);document.getElementById("sheet").classList.add("on");
+ if(navigator.vibrate)navigator.vibrate(last.safeToOpen?40:[80,60,80]);speak(last)}
+function tick(){if(!S.classList.contains("on"))return;requestAnimationFrame(tick);if(busy||V.readyState<2)return;
+ const w=C.width=V.videoWidth,h=C.height=V.videoHeight,x=C.getContext("2d",{willReadFrequently:true});x.drawImage(V,0,0,w,h);
+ const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});if(q&&q.data){busy=true;show(q.data)}}
+document.querySelectorAll("[data-scan]").forEach(b=>b.onclick=async()=>{S.classList.add("on");busy=false;document.getElementById("sheet").classList.remove("on");
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});V.srcObject=stream;await V.play();tick()}
+ catch(e){document.getElementById("res").innerHTML=card({status:"NOT_A_URL",headline:"Camera not available. Use 'Upload photo' instead.",warnings:[]});document.getElementById("sheet").classList.add("on")}});
+document.getElementById("close").onclick=()=>{S.classList.remove("on");if(stream)stream.getTracks().forEach(t=>t.stop())};
+document.getElementById("again").onclick=()=>{busy=false;document.getElementById("sheet").classList.remove("on")};
+document.getElementById("say").onclick=()=>last&&speak(last);
+</script>
+</body>
+</html>

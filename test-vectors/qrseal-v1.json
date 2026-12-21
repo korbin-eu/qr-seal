@@ -1,0 +1,451 @@
+{
+ "spec": "QR Seal 1.0",
+ "now": 1798761600,
+ "trust": {
+  "voltway.example": {
+   "qr1": "ed25519:CbXjT-zyLDSQAmcL8DP4ENDNVeobGd77k_Y1JUkhS3A",
+   "pq1": "ml-dsa-44:YFIDNGRCtVQU1sshQzcJeqae4QB1cAjiSnL84kWWbdiRW_d3sz9rRhO9Ja62ZaUyGcn2E5KDX_8UM_FYGWuPe1ViQzWEMBr9rr7yYW6e0tEO16VqUPetaLfg6ln08Mlzt4ar7nZTyCWqvJljwmeEPY_NF6I0y5YRGqA9EJlGsuhRryA4H-GfjMtIKQmNZUYxyIxWVnUjzgVs7fs5YK_TksBDjhSuYQ0skOCpp9eRdqWJmWmfX6pWdEu1PAQDNuhT-w8f4-CzyTYrXsLQYohn8YrfubXYeeTxIy6TjzCLDD6155Ih6mwe5l_sXM9B8Fo8mTGcnBgWm3Z8ZntdGEJaFCTIdh-ulPE_4KL7F-sZ3dklsLaLnv5FeZDTBBAoxfVNsoODVfLEvDelFIMwEyYW9ICquOgcaUStAuChl_-dAtIL1ypq0ktqHZHfo8-2UF7RWdinJteo5mWZ9yb1igNXxjiYl_De5IlN7oMVAeGfll3zit9bMeBhpeBfndA4fL3_hORVnkNvEhe_9g5QQnQHWwLR6eMMo9Ax7vifkChHOCpoeoBhSmIAJpfRIzR7Sixu0aS-UjNc0jGK5qJv4srPZXV0Q9mKmtVRWOoG-DodRYdGnjHqNC8gr9ElL7m9h1_1VLXE2IKEmtqCCI1Ew234D-aL1YKIpQmkaBYMEVcsXPw0pYpbcG737E3tIPH9ThAtGyzPvzWo_-6DVAp13G56wo18MhBrD-RD3UNrEwJojl1cUenWO_pNgCHxXLhteIB9zGcF1f002zmKfLtYzuSBNetJj2FyoqbQ0e3Sx0WN4-wkiVrz9MiE_24jGpTOdhDsWT7nW3QeHzWB0TdEWaO45ArjDQaBbgCKaG_61A_ZDzl6W_DF36kSDihUJx-oOrRoFvxMK9R_GbjOLqQMMGJLv0i9HxwHnL-7uz-OuaTiSzYi5IzQkOQOP4G3bjNC6XJEpffPPABRrrQeRvx-QZZxOID_y0DOXQfPzDcWk5CKjygbXMNbvI33v83YGgBgrBX3nzvUBX9xgCXs_oi-e9XBDN15Sz5KtSgurpag5hmyGXAWRLfo0U17Tp40DY8v4OFEOjJ2f03UvBqezyCylQg1SY3UzDnc-w3B9gQ1i2rp2c92r2aPhdhJWs08wTQmrXs0_WmQVRcVn3vPA6p3HvjWPwvr7h5H54y7QnpvHbgw7HyR45OQ0hY_60zx1llL-aQawTD560gi4vIv-uf_uIijknKd25wJavQOkQNDqi6r6B41ZmqQ3vIQy-NnFzv0_QZEanzieKlzmn4eBtKEgu923Qe6fHwghfWOTq2PBoHCv8XAVpkY0quFZnJ9YN_b0FME9ROdc_yZTOR9sI3cAFs_5hIP68g_pAoSjMUIYovoqerte1-4jJehXfyIaWXhLnxvJXqkQz-j4fzImWRqz791-5sW3GiYQcqIZS8HiyfiKRyZQ4va9rhSXC417--6nUnOcU8VUe5tEkF_tA6U086w479Kwkr50-rdaPEcvXxouBD1xxQFjM3Maj0ac0PLS12kB1xP6BtX-Fi6ap5MT1PZmq7cGDYHskiGapTW6ChLhVXL9VH_6RJCtZF4aRsPLL5lKPQ0ODZpQFpcJbIYPbG2GFBxeWJTM_cEoKaxq1vAPGf7nyHyCQJFpb9fZOsHPDMXRPwPlQh53zrTF3lRTONY4wDY8eNI76R1tdVafPvDBfbqe-bcZXenXK4zGZ_efTDJNdbxRxmuKbiyoxCDxxCPNQ",
+   "old": "",
+   "pqonly": "ml-dsa-44:CbXjT-zyLDSQAmcL8DP4ENDNVeobGd77k_Y1JUkhS3A"
+  },
+  "voltway-support.example": {
+   "qr1": "ed25519:vAkLxNC79UMOfUquXqAed8wcemryvLBPBkaj3n5jLoQ"
+  },
+  "strict.example": {
+   "qr1": "ed25519:CbXjT-zyLDSQAmcL8DP4ENDNVeobGd77k_Y1JUkhS3A",
+   "_pq": "required"
+  }
+ },
+ "brands": {
+  "voltway.example": {
+   "name": "Voltway Mobility"
+  }
+ },
+ "manifests": {
+  "voltway.example": {
+   "vec-2027": {
+    "v": "QRS2",
+    "batch": "vec-2027",
+    "selector": "pq1",
+    "alg": "ml-dsa-44",
+    "size": 3,
+    "exp": "u9pmo0",
+    "root": "fD2Qe4dCMr1Ysy0a4lv8Iu2mg0iQyHZ7umpVXsAaNw8",
+    "sig": "rkscdTtVrpRAjbOQmEfzSrHr4ZCeRqqlOEBFar6gHrXfzJBjBhgAa-IXeKP1BWxXTEEnsgLnp0FmiG1LvsZ1vKI02Qvfwyv2NJJKNgAco1NuYsGnkXriFffdgh4q7US3SSeqgm5BHiy5Usu5A_wIP8z5FMP2n8SkXFPgJv7ztp041IKVGXUsfZQg-5zv5w43LT7RcTgfCJXAr_b764onyGmRjKU7xOQBS-d3QrEPY0WbFumGYxwmmTaNCIzDpH761JLzx3-_YaozLAMLjWVRZUDx7hILeSVKZEhvJ5zFpjpbEQaA5x6Yam1ZNueQdKud5SsSbOartInpWpp9Op3g1b_9CjYbW6u0HMv8iOjQu7-KPs_no5Fnb2lwnQ6ejeP3zj6ScFLZEKuarIQIy3quMm6uCB0Q5oOvp6hOGqimXy6M0Ztlj6iMbPeT8PnGH8xp0h6Qrech19okhrApAQpHWF2cfx7xyR1CGSss5earIHZPIObijY7MCYa_7Oaqf64t0WtESnMb1ae1xxSu_02sjg9rzcR7E4kUkWvNsPJODxflqPwMXOV7HmK8nvHI9WHEBX78lsZ8aEise1L9h-ZnOM-G9llII3nZyLo8ooWVBn1ufj1iCUqq-Yfqxzq6ZJNK5C2m7EhcYtqUi20L4W7omomYZzOAdaq7AGICPq_PywOAxiSwe6ztJ0Ewdfmz32024v85RyzzeZHeLNb6hefgMa5GKbh_kjpZznxyvutdmoEqPEjIx3boEcYSp20MsaWSz4ee0cWmEJXV_isk3M_ZtAh2skh3qW7mVHUkUkikPMnv-7PeodDdSDCAUnKLMo6Z6TNUBMlnQG-TzDajEZWo70bU3KpjYzkomtYJevWSHWk8AYpnU3ffFsx2Drp62bzFM5etsG3hZQUephJQZDkXYuXFuYTsKiFxhob8r_H-iTCItL7pl3LCXZncQ2-JD5WqVzwgjIuYWa8NYtvz28ZGrly_5WjNuG5bYHszFmFJJeL62PBF_rT5z_dM0Q05lunmsPdyOh-nUAXmhkYFh8hU9aAsv-NANFy2NngZtFEZLXyBpRWKhCCU0wKuRsz73pESVhnegDEf99FwWOz1sH1w6evQnVVkI7ZJjcq5jdOk8GZWnuR4jdL8l4Hpn5Ef87wrnT3w_1Chhy7BmDuJb-WefW7I2U_qxm3H14RMKYm_szbmF6rdW5kh9VhcjSaIOa7-QcWFotzn6orZiVVttrHeD0hloZpGQdQnB2AZ3RufIxtuXz9JmXalUtuYa9CyyzquF162I5C0NWQ7O8BN0fZRPP45sCWgA58E7knFQkjXfjSJLUO-pNHToVCzBb_QP896d55Zt_L4wzzh2RNN2FLnu8aw6GIrYSNKLQLcjupU04ZAyfBsGdEtbxnSVL0R6W0saMEQqo-zDjcqtyK_iIBfjQWXFBtrO0WjyNYUOaIfXu6udyCL2N7dYBaHTeBVH4DKgt3bAR5DDRQxeDiB99UEkpiUFmfCI0OgmKey1wqQK5b924rXWumZePJfK4jFDNCOlC57sYf8s7HgzKfxFZMWFbHHUVURP2pCyTZhkuZlXZSq-rJFsLcLJiurYhyFPkcE3cmpfUisKBUkE2jQ49XYrLvCbcxkH8sXBQ3J1dUN6MQtkEoyqCw99DMwLjYlfcz0C95GSozu3e1TEm7J7Xu6ftnQh4OCYMPk2LpqUqXp0f88MLd05A-_i3YxOv2CILjRs1MtDT-0_IG40RR1jojc_tfXLbBBiJFE2h_V12hjNwe6l3vWwJ5xZlKXZUaK3ZU1qnyQUJ8WgI51iu7yhYop-PiwS68niVpVNS9p7i-NWrlwB6vwYpzCwagDLn2_oi01D9T_AV5g3ZFQmqinABXaotlfeluJkfooCDWkZhoRxJdxFtvVGK7ARbeAn1oTuKYrNZn2irCeO5GEf8Jooz6jCjX4tOo4FCay0zHhOeOsFFus9XhcbxYb2tuNMWJ2s6m1eKdHUJY5GZgJJi21WC0FWwTSUIscxeox0xQwqhqbmoFZOLjk5WdnDFq9K8xbt1fHlL6JpVLCOecrAA03FOwEMMG6H8VR3L-lsmaU-sKZu-UOY4pY7R1Pi8p5PYtrf8DjeBMSvYJZBZR6DyTHy4hv-iULtw00RGl5WkigFWJqZGEwQfbmYjY6jkL0oPTpflr_wtJAYuFuRb6ZGRTBPvX_nLMrIpN-JeZKpIbMsrBW2ScQ_WzEYJ6osz1JM37kKABrSuC8oeLa96BpPZKTzfYIC9ebmOeMJSTjik6EXjEB4Xz0Zi4qTNiuvwK2NTwNYz8hevDqyvKXCL9a1XBOwvTai-7MiX0bS8mBNQwUHZM4kUns-2RJM0GK3VV9ZEjUoAAczAZeo0UyjrfcuPHh3gXjiE0xnik1mKxMd6HoWqVaiOcyE2YgNpUiNIRmhi-jxKtqrEMI4M2R6-WG2HpDbz68DYkwQprZmQVDSJC3c7RH6iKFuSiGxgOFAXdclzIZyMdLdzvHPOWP5FDagttexmUlN74gTVfy5ZnIRDcSaelXhAYSj6ULMi3KQi7Uti4Q3eMC8o8RfIP0-PzHKWWGp6BkMDbQTAdkFsh56Ik2TEJhPVbt1MDZZg82gOadWPEHBj-SGD002OX2_lB8GvnOqFJSmSvEU8OXMIp0_y4jIqZuPTFYvGAoiw5WLfdnltpVB7bqKXBxQVjJXKzRja2M1HiYbd2EPy5vCd_H4XA84mjsWLClHAiqjFz0MFX542KdHqf7qpJuOprT-4XGwT7AzJcuCbH2-NhobGKhqfE5TRlTDNZ_PzaNX83iTazyB3PW436Fu0NGkjl8O3JKQe-CknYTUQCAsQDHo3LmLhV8zm0-4Of-xllha32Pbmo3E_nG6gGnzuYuhFC58IRGNiqLAO_zhUQ5YQWaTxjvJ5V1wjNvcRsCHL5haPLr5qeuFUj0o1ZujNHAomu9xGeAbdQx3w-c_5xZQsJcVB5l2vW454sldO0FTL4ztTBr85QIx_M6vbD1FsyEAD3VJdMRbYQQm0hp3bvh8vDvRiWemexX1OGciWXN6zIr-vqZgdnV4tLdKE3Ebeaf-Cy0aKzWo4xh2KcZ2FlAEDeU2yq5_LXl-sqVtW8CCRATSE1gYneVp66vvdDe8PHyCAkUKTRCS1BvhrO6z9LU6CdaYWx3fYSMlJqdn6W6x8rX2-34_BF2hYaSmqLP0uAAAAAAAAAAAAAAAAAAABMjOEI",
+    "leaves": [
+     "ryx0Dl56gHo5axeWMT8coZfBOwYFkp8sZJOQOfUqYpE",
+     "-n15vnjA5FDFclx_4PO8qg-nbxqYTDd0gjhQMWCF2rE",
+     "kUuHukMkGAnyPARE7YtZloMyH7GSWu-YmYx4p02wiNs"
+    ]
+   },
+   "vec-forged": {
+    "v": "QRS2",
+    "batch": "vec-forged",
+    "selector": "pq1",
+    "alg": "ml-dsa-44",
+    "size": 3,
+    "exp": "u9pmo0",
+    "root": "rln7LP_3T7c5wJxJl-nICqIvEMQP5sm2zi-7jP4PYjQ",
+    "sig": "dYdIenWZS-rgn0dPn27vG8zGHQRTAd854Le-n-ITN7jqZFKXDg-TdXkQ2_1hPVWDR0eY5WYBlvb6n4oxWlHkgDXVIehkXxyGo3WVhR6uv8u59BCuOC4LlLBzEu473jKkxR04bVbpzmyFDRPeolHslGVJde0cmKGB06oJMoR1hGPsxdvvKblqdd3HkeGuICRwQ2fWTlCceiH8AWh0wMVJ_YkiYg7TSSncqiqP1jK6unJxSbyKUiGwA4fF6OY2UBxxtOqoxRn1ApQU7FAYPW7EOjtUHIcC4efauCYQWBaLdxKsdMMZwjXGdwIWiIf6qm__fVFo4g1cvQ4NAjAp73E7zZzTHnNbCAF94ESZVLwpBy48fPhvFM3TZ4CF__Q4iDKFNMjQj9JVvKm3G3KOWB2xScVaoa2Z4FZt2S8o8CPtsv9tWjVkW5Nrr3tSuNW2vKJH1ALGpkTocWgoOTb5SvFkQo76ALBp1leiBJ2VZvuDRAwA-4kDoDAZ7fuueK7vRG188_XkkyYOC-zE-L1kGlV-hkW_Chj9OUktO9X9lMdu-JA64Vn9I34j9vkTuKPEjKV1vKzS86UM1eN_gGRuxvEKeQIdNvbm9aEAf71nfxGAw9jGMSFABZf40YnCX4UJ-37sTrAQDwL1HpdIZ68aqInLuDsDNLPFqTzriS7ItT0Z2Byeb326RYUZC9-QyeG3rXIUWP8zqf0A1cH7vUPeqxCCrI1WEUHkAhnCl5yiIpFZ-iQiLRyzV3VtXsqglzNizTlLF36Y49duuFA3Nu6YSPrMnyCv9bLr7xXIfR3XhMMbWd0ovtKv_a67aT1WFTlt_2VbOe5j74nD-ajoQABMsrp-9hOCDpMZIRKeXsa8Hp-kZRHLPzZZ0mUOeJ0cTE7jkoMeQqBR08XMLN_dRZU2KluOs4VNzFiN4hCMplwlu6WRrxyX8Rmr6J1Ly3ILOh4KSkY6BgV4Fbl7Voam2H33oe2YzBDWoCAY9zZTLWtILe64sZgdxYDk7mr0RcpY_no4r5p4TBERuQcNMvjE7mSASO_FxeTiAv2nim8nqNsUwEvEnDYrtvV6459cFqDTf605dJjVXZrHjRIZKA5dV3pEY_xy4kb7DNmzpsMMtOMYN5PonNI_J5O_HkMZ0Hbnia0KK1UdPTQCvkK3mtFTfvn6vbhbyxX9wJDEyThOzryy01wps5oMu02KtdDhCVz8Jg1I1vZM3RhXV-d6er5a9eFCWcjX3bNR0KLtfEAP7ByZMp8azRnXEYTtD2qnoKHoH2NS4qT2MHFkXkOOlgCJKzuzkYQw02bVhrd53oo8_odqLTN5X0f29g8YZnUe8eI6uwjJ1HKvYoJs5h6mN1sAC0_e6SgXuDBB4L2GA8-OTuxFhSQ20vpnVcuV_4DiM6u-TqGT0GzEkhc0AAo4lTMJZL0nDOKsJv4Kn5rWIAkfD0Oscqiq500fwvwNn7GU85LFsco6HmUHzOzTIGnnr7cc8X6mM2vpg0svRhhevBEk88vbp8MuZ9fWjUO7d9JhCFhiJzkWYOobJz6DXSjI3wQ-PsHqpkFKDjaCFgUJQc0OBh8zpg9HAR9VCnRoL_1xQHnPm1R_if7cmK81d7Q050VjvE4DM0IYX-T5kGCaywIWPcZExQB9bl-nxTdB-KWChtXwkVtFXcF0l-pm0nF9mvlzvc40ec9p0qWQ5pzANeKySnhRejOCVojCXFLBUNmNBDldyOhgIt800ikvSyLOoHUTF5xbzKQ5W4VPURgXNbt1iLVIGgziraU_SQk-9NoOtABRs2OLyK_AP1BK68tyOB3mVSf-sWYDvMXtfXL8KUx6MRBS7fPoTG81rGaT2fuji2rNAh3WSkBMrFr8nsQfSYTabQteUXohUeV0daL87eSfxcbgZDSpwRvyf3sT1ycu5xli-Xi8W-HdMcIHO64PeMiUrQU3eE3CzRiItbDd7IKPCdfNPPG_8GVdikxfy8ZWswmy3PtI_78Ie7ADyzTSTYVxcA88nq1czVg393WsdNpnCZBjkmBWuWmLNH96ZzKjyaOm_w8__EVD8KS1dXn8bALWcOfKkNFTPVzHWF6QlfwrcyVfkz0Gyx1BNDTIpNE53m0XPpTIrOTuF3_vaC0YSJdnHKOSYRa7Hw5LXo_QOxL89wxEw9tLNMsia_BdcPrOLcDeedkK_MEzN22ckFreICHimnSz-hEe1Ts725AF7j2lVtztc3Q6UKYSHgfqCSNwyloHeB1OSZeu07vrAYFIBdfXXNO-6CT4zWFna4Fm250Pm8INTiOxTjPxHD17rrx3Qi94A7ZoHZc0DnRKrkzn9JHtCeIepxy1PcS0saAdADtPMvv8qm1_OqgRqUQlJIfY7SkD_gVcLxsqfg8rDi_knqtoNBtCKk2ZKbYE12c30Uy0lU8YjGY6V7JKBp8-gGeogsPCAZMssBHFgEwQynPC0pQrfVoZ0L_gRUpVZ7mrbLuasqTzCQ7L5HIOKhJ4eeWfLVYHX_IyEHzEd9hMeH5J1C4y4TRs7cP6Kme-Kk5wPKh9f2LKpzyJAagdjHcQnFfRSZNfpVs3VPnKEtPUoFV9zJjRhBWdSfq3-2QX5rrkIadGjOQt0hH8oU6fyDd1JUS4vDznlfaOwkOZPEVXxerG2Z7iL4OlTYh3DppPUKVX_xLRUqnVS5fSrMLlabYc6z2bEvwuc92TkbFYuAPDs7wMXjJYVJItIfpBzd9GYL2iyVWGz6qvJO3oCQr_MWAXqxHunxfbCkAYAIwJ0Y-JlhX3yDwcy8ZjVVxyvP41zD_EkU8OccD0B5MJpikWY0IrO-XLCnmRSuNe2E-UFwVL55c9j3UQUcMxMFLjQoJ8kcrffC7wRuS52kCTf_z-7bf8bGNlhHNFaVt2kDTv3wxehYiFW_Rd14zYmcShR3Wp3SlBfT9Ebvn_FxJzfBhg1mXFGALmhnleAXeq65sDDI4a1tdrJCR6neYG1TisGEZjcE6ytVO2i_j3GB8M3aRmDxgFx1dNiAHw-RZgSP3sGBrysjkw0-iIb8y7BQz9pXNgn9sJmhfX1k7xCXhcEodT7DkUMUhdDCw899Z3JnC8v2F_bF0An2Xf81LAdVXobOG9xdTwXF0zktqJ41VU_jkZHThDTVBaaHiBiJ6fq6_J3fj7AAQRHyAnOzw-SGJnjI-nzM39DA0tMjU4OzxdanGQmcrL1dv_Lj1hY2lucHqhrbvA6uz5_wAAAAAAAAAAABMlN0c",
+    "leaves": [
+     "9VC9h9JkmsdKeN-SjiBPlOsK4so2hzqJ8U5-D6BOpBQ",
+     "zZVMA0kwubq7JqqgkkcIncenp0LWghnkzdmnwMiI4yA",
+     "RNRnnZmARNfHymFjIt8RatfR4w4JqV5K1mKrOCQ255Q"
+    ]
+   }
+  }
+ },
+ "note": "Implementations MUST produce the expected status for every case. Use 'trust' as the key store and 'manifests' as published batch manifests; no network.",
+ "cases": [
+  {
+   "name": "qs1 genuine (subdomain, key on parent)",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "Parking payment, meter 4411",
+    "brand": "Voltway Mobility",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 url altered",
+   "input": "https://parking.voltway.example/pay?meter=9999#~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=9999",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 label altered",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.qr1.tqxs40.QUJD.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 seal moved to another site",
+   "input": "https://evil.example/x#~qs1.qr1.tqxs40.UGFya2luZyBwYXltZW50LCBtZXRlciA0NDEx.Gb3iBlQebHnQ0yXykjco6B7WOuvLSaUNgk-Kip_eK8f2duStKHgGO6UxzKJOtOpXP6TDKA-7v_IR-NNnkQ0sCQ",
+   "expect": {
+    "status": "NO_KEY",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://evil.example/x",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 look-alike domain with its own key",
+   "input": "https://voltway-support.example/login#~qs1.qr1.0.Vm9sdHdheSBhY2NvdW50IGxvZ2lu.2Www1XYpSXI3IVbeGk-cguDRodKRuaC53v5fPobdB2FO1ZZlcWhXNjJmU48Qc6xsOSVGgwwjr7fUGHRIH-KdCg",
+   "expect": {
+    "status": "SIGNED",
+    "seal": "qs1",
+    "signer": "voltway-support.example",
+    "label": "Voltway account login",
+    "brand": "",
+    "url": "https://voltway-support.example/login",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 forged with wrong key",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.qr1.0.eA.wurgFWP4iEFGw6g0NltFIMyVY1a5nDwWDW_2Gt-RLZHJqs08y1dbeBmyryD_fzcF9LOhoOKvuaV3GZXQD3BqAQ",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 expired",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.qr1.tqxpbz..EY3nJJlbLMFLJmhM7N9a8PNz9txN1hcx1AOAkBI_tzGjg5iIGk9mhNO6axrik0wwXkgP007TjUtO0C_bbRQCAA",
+   "expect": {
+    "status": "EXPIRED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 revoked selector",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.old.0..tkxCP_b-cVnoqUfBp5bbDIHcDEKC_MVKTNJn5W2FHw4GKNaN-SZ54yshr8kMFpe202ZAXqIjzyWm2rDfIf2oBw",
+   "expect": {
+    "status": "NO_KEY",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 unknown selector",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.nope.0..96TQ_y40ckjayMsV9Uj6D-dRVCVFT78L0bWmNx7GKHYsScMv2ixMTg7VSTey8Zao4cjaurFiytfAsmHunDK5Aw",
+   "expect": {
+    "status": "NO_KEY",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 key record with wrong algorithm",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.pqonly.0..ZUQzKOIBCdLWpzRGykJLfm8NZ2hyjcegozXul54VOtC1pcSE52MZV6s1PnbR_9nS8L6po-pFJUIpNKvOQx2XCw",
+   "expect": {
+    "status": "NO_KEY",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "qs1 on pq=required domain",
+   "input": "https://strict.example/a#~qs1.qr1.0..F9e6NyeTNolhA3ul447DQZLxOmiH3R5xKuVqqJ0q72gL4cV6QcjvJOvU06JQdNK_90qlRiUGO0WlyTTP68ERAw",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs1",
+    "signer": "strict.example",
+    "label": "",
+    "brand": "",
+    "url": "https://strict.example/a",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "qs1 keeps original fragment",
+   "input": "https://voltway.example/a#section-2~qs1.qr1.0.eA.iSXJqWY5TCQ3NamyMS5t3uTZoFo7Ocb7Ttc_T4arZegvaIxofTzfd7fwBQyxactH3TJaEES2uHDXYjxLnrcjCw",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "x",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/a#section-2",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 upper-case host",
+   "input": "https://voltway.example/A#~qs1.qr1.0.eA.BHoHCaUDMePg-KA6gBY9y97ybYaAhJEg8925NA3cS445jXWNotfdu4EA4x2KL1FZdpv0GIgZ6LZl_MhVJpPyAQ",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "x",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/A",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "unsealed",
+   "input": "https://parking.voltway.example/pay?meter=4411",
+   "expect": {
+    "status": "UNSEALED",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "not a url",
+   "input": "WIFI:S:home;T:WPA;P:secret;;",
+   "expect": {
+    "status": "NOT_A_URL",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "WIFI:S:home;T:WPA;P:secret;;",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "malformed seal",
+   "input": "https://parking.voltway.example/pay?meter=4411#~qs1.qr1.0.AAAA",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://parking.voltway.example/pay?meter=4411",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "punycode host warning",
+   "input": "https://xn--voltwy-cua.example/",
+   "expect": {
+    "status": "UNSEALED",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://xn--voltwy-cua.example/",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "qs2 genuine",
+   "input": "https://voltway.example/p/s2?sn=VEC1#~qs2.pq1.vec-2027.1.u9pmo0.Vm9sdHdheSBTMiAjMQ.3JDPB96QfMxkY2zt2zjlUg",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "Voltway S2 #1",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/p/s2?sn=VEC1",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs2 url altered",
+   "input": "https://voltway.example/p/s2?sn=VEC2#~qs2.pq1.vec-2027.1.u9pmo0.Vm9sdHdheSBTMiAjMQ.3JDPB96QfMxkY2zt2zjlUg",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/p/s2?sn=VEC2",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs2 wrong index",
+   "input": "https://voltway.example/p/s2?sn=VEC1#~qs2.pq1.vec-2027.0.u9pmo0.Vm9sdHdheSBTMiAjMQ.3JDPB96QfMxkY2zt2zjlUg",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/p/s2?sn=VEC1",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs2 batch not published",
+   "input": "https://voltway.example/p/s2?sn=VEC1#~qs2.pq1.vec-2099.1.u9pmo0.Vm9sdHdheSBTMiAjMQ.3JDPB96QfMxkY2zt2zjlUg",
+   "expect": {
+    "status": "UNAVAILABLE",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/p/s2?sn=VEC1",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "dual seal qs2+qs1",
+   "input": "https://voltway.example/p/s2?sn=VEC2#~qs2.pq1.vec-2027.2.u9pmo0.Vm9sdHdheSBTMiAjMg.28RXmuKzqykyE_QruFJwbg~qs1.qr1.0.Vm9sdHdheSBTMiAjMg.sjeloYZu5U4yCtrm6Sxhl4hBvlKaq127bm7vfkUUD-CvwKMVwVftEtmRAtEQ_o2G7_XFwrrTWWT6tRiBAYM_DA",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "Voltway S2 #2",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/p/s2?sn=VEC2",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 with port and case-sensitive path",
+   "input": "https://voltway.example:8443/Pay/A?b=C#~qs1.qr1.0.eA.oU9ANpZeR6sns_Kha9wG0SWYF_D-8HPWwC90gBQMMf2VdeXH2GreHVD0E5ztKfxo0rUyIKNd54w0pPknSxeNBA",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "x",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example:8443/Pay/A?b=C",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 upper-case scheme",
+   "input": "https://voltway.example/x#~qs1.qr1.0.eA.iOSNBpxOq6cyumX4bQatYtqcB-iRXQcgAT5i7gSiY_2EfJoisWgp_YCz_DEJPmAJy9JtRkgbxrcodTFBB1xSBQ",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "x",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/x",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "qs1 seal on http url is refused by issuers; plain http unsealed",
+   "input": "http://voltway.example/x",
+   "expect": {
+    "status": "UNSEALED",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "http://voltway.example/x",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "control character in url",
+   "input": "https://voltway.example/a\tb#~qs1.qr1.0..AAAA",
+   "expect": {
+    "status": "NOT_A_URL",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/a\tb",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "unicode label",
+   "input": "https://voltway.example/u#~qs1.qr1.0.UGFya2VlcmF1dG9tYWF0IEdyb2VucGxhYXRzIOKAlCBBbnR3ZXJwZW4g4pyT.nrQfYap82qgLWe5WrNUO_MjMi3zKRZmnobglP_Gzceg8uEU7mQlVbhvAkC0H0iZTYXk74jnn8V2KhR23Rg-3Ag",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "Parkeerautomaat Groenplaats — Antwerpen ✓",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/u",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "future qs3 seal is skipped when qs1 is present",
+   "input": "https://voltway.example/f#~qs1.qr1.0.eA.0BPgkPycjgzZ5V7B2BVCXNp377dh61wlNf7FSAvVsHJ87GwLnkHJBK1uP204y6YFGl-iY24NlOt7yENEKT6-CQ~qs3.zz.whatever",
+   "expect": {
+    "status": "VERIFIED",
+    "seal": "qs1",
+    "signer": "voltway.example",
+    "label": "x",
+    "brand": "Voltway Mobility",
+    "url": "https://voltway.example/f",
+    "warnings": 0
+   }
+  },
+  {
+   "name": "only an unknown future seal fails closed",
+   "input": "https://voltway.example/f#~qs3.zz.whatever",
+   "expect": {
+    "status": "INVALID",
+    "seal": "",
+    "signer": "",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/f",
+    "warnings": 1
+   }
+  },
+  {
+   "name": "qs2 manifest root re-signed by attacker key is rejected",
+   "input": "https://voltway.example/p/s2?sn=VEC0#~qs2.pq1.vec-forged.0.u9pmo0.Vm9sdHdheSBTMiAjMA.K8mQBZRzRI5uvUQqoWv6oA",
+   "expect": {
+    "status": "INVALID",
+    "seal": "qs2",
+    "signer": "voltway.example",
+    "label": "",
+    "brand": "",
+    "url": "https://voltway.example/p/s2?sn=VEC0",
+    "warnings": 0
+   }
+  }
+ ]
+}

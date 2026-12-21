@@ -4,14 +4,14 @@
 
 <p align="center">
   <a href="https://github.com/korbin-eu/qr-seal/actions/workflows/ci.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/korbin-eu/qr-seal/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0D12&color=3DD68C"></a>
-  <a href="SPEC.md"><img alt="spec: draft v0.2" src="https://img.shields.io/badge/spec-draft%20v0.2-FFD34E?style=flat-square&labelColor=0A0D12"></a>
+  <a href="SPEC.md"><img alt="spec: 1.0" src="https://img.shields.io/badge/spec-1.0-FFD34E?style=flat-square&labelColor=0A0D12"></a>
   <a href="LICENSE"><img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
-  <img alt="python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-95A0AF?style=flat-square&labelColor=0A0D12">
+  <img alt="post-quantum: ML-DSA-44" src="https://img.shields.io/badge/post--quantum-ML--DSA--44-95A0AF?style=flat-square&labelColor=0A0D12">
   <a href="https://korbin.eu"><img alt="by Korbin" src="https://img.shields.io/badge/by-KORBIN-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
 </p>
 
 <p align="center"><b>An open standard by <a href="https://korbin.eu">Korbin</a>, an EU-based software studio.</b><br>
-<a href="SPEC.md">Specification</a> · <a href="#quick-start">Quick start</a> · <a href="#verified-brands">Verified brands</a> · <a href="SECURITY.md">Security</a></p>
+<a href="https://korbin-eu.github.io/qr-seal/"><b>Try it live</b></a> · <a href="SPEC.md">Specification</a> · <a href="#quick-start">Quick start</a> · <a href="#verified-brands">Verified brands</a> · <a href="SECURITY.md">Security</a></p>
 
 ---
 
@@ -36,16 +36,20 @@ publishes in DNS, and shows who made the code *before* anything opens:
 https://voltway.example/p/s2?sn=EU27A0441#~qs1.<selector>.<expiry>.<label>.<signature>
 ```
 
-1. The seal sits in the URL fragment (after `#`). Fragments are never sent to the server,
-   so legacy scanners and websites are unaffected.
-2. The issuer publishes an Ed25519 public key as a DNS TXT record, like DKIM for email:
-   `qr1._qrseal.voltway.example  "v=QRS1; k=ed25519; p=<base64url key>"`
-3. The key is looked up under the URL's own domain, so a seal can't be copied onto
-   another link.
-4. An optional spoken label ("Parking payment, meter 4411") lets screen readers say what
-   a code is before it opens.
+1. **Still a normal QR code.** The seal sits in the URL fragment (after `#`). Fragments are never
+   sent to servers, so legacy scanners and websites are unaffected.
+2. **Key in the issuer's DNS.** The issuer publishes its public key as a DNS TXT record, like
+   DKIM for email: `qr1._qrseal.voltway.example "v=QRS1; k=ed25519; p=<key>"`. There is no
+   central authority.
+3. **Bound to the domain.** Keys are looked up under the URL's own domain, so a seal can't be
+   copied onto another link.
+4. **Post-quantum ready.** `qs2` batch seals sign up to 65 536 codes at once with ML-DSA-44
+   (FIPS 204). Each code carries a short reference, so a post-quantum seal is *shorter* than a
+   classical one. Codes can carry both seals.
+5. **Accessible.** An optional spoken label ("Parking payment, meter 4411") lets screen readers
+   say what a code is before it opens.
 
-Full details: [SPEC.md](SPEC.md) (draft v0.2).
+Full details: [SPEC.md](SPEC.md) (1.0). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
 
 ## Demo
 
@@ -65,8 +69,18 @@ qrseal keygen example.com --selector qr1          # prints the DNS record to pub
 qrseal make https://example.com/pay --domain example.com --selector qr1 \
        --label "Parking payment" --days 365 -o code.png
 qrseal verify code.png                            # or a pasted link
+qrseal keygen example.com --selector pq1 --pq      # post-quantum key
+qrseal batch urls.csv --domain example.com --selector pq1 --id launch --dual qr1 -o out/
 python -m qrseal.server --port 8878               # demo studio at / and phone scanner at /scan
-python tests/test_core.py
+```
+
+JavaScript (browsers and Node 18+):
+
+```js
+import { verify } from 'qrseal';          // npm install qrseal
+const r = await verify(scannedText);
+if (r.status === 'VERIFIED') show(`✓ ${r.brand}`);
+else if (!r.safeToOpen) warn(r.headline);
 ```
 
 Keys, the local trust store and the demo brand registry live in `~/.qrseal`
@@ -74,13 +88,8 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-- **v0.2 (this repo):** reference library (Python), CLI, demo web app, 20 security tests.
-  Algorithm-agile key records and a `pq=required` flag that blocks classical seals
-  for domains that have moved to post-quantum.
-- **Next:** JavaScript verifier, public verify page, `qs2` post-quantum batch seals
-  (Merkle tree signed with ML-DSA). See the roadmap in [SPEC.md](SPEC.md).
-
-This is a draft standard. Expect breaking changes before v1.0.
+**v1.0**: stable spec, Python and JavaScript reference implementations, 30 shared conformance
+vectors, post-quantum `qs2` seals, public verify site. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Verified brands
 
@@ -103,7 +112,8 @@ affiliated with or endorsed by DENSO WAVE.
 ## Third-party code
 
 - `qrseal/static/jsQR.js`: [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache License 2.0.
-- `qrseal/static/fonts/`: Space Grotesk, Space Mono and Sora (subset), SIL Open Font License 1.1.
+- `qrseal/static/fonts/` and `site/fonts/`: Space Grotesk, Space Mono and Sora (subset), SIL Open Font License 1.1.
+- `js/` depends on [@noble/curves](https://github.com/paulmillr/noble-curves), [@noble/hashes](https://github.com/paulmillr/noble-hashes) and [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum), MIT licence.
 
 ---
 
