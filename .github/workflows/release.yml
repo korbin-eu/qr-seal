@@ -3,8 +3,8 @@
 # environment release) and on npmjs.com (package qrseal). No long-lived tokens are stored.
 name: release
 on:
-  release:
-    types: [published]
+  # Manual until the PyPI and npm trusted publishers are set up.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

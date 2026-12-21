@@ -30,6 +30,13 @@ publishes in DNS, and shows who made the code *before* anything opens:
 | ⚪ **Unverified code** | Ordinary QR code, no seal |
 | ❌ **Altered / expired / key revoked** | Don't trust it |
 
+### A real sealed code
+
+This code points to korbin.eu and is signed with the key published at `qr1._qrseal.korbin.eu`. Scan it with any camera app and it opens normally; scan it with the [live verifier](https://korbin-eu.github.io/qr-seal/) and it checks out against real DNS.
+
+<img src="assets/korbin-real-seal.png" width="220" alt="QR Seal code for korbin.eu, signed by korbin.eu">
+
+
 ## How it works
 
 ```
