@@ -1,9 +1,21 @@
-<p align="center"><b>Korbin.</b><br><sub>We build the system your idea runs on.</sub></p>
+<p align="center">
+  <a href="https://github.com/korbin-eu/qr-seal"><img src="assets/hero.png" alt="QR Seal by Korbin: verifiable QR codes that still work in every camera app" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/korbin-eu/qr-seal/actions/workflows/ci.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/korbin-eu/qr-seal/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0D12&color=3DD68C"></a>
+  <a href="SPEC.md"><img alt="spec: draft v0.2" src="https://img.shields.io/badge/spec-draft%20v0.2-FFD34E?style=flat-square&labelColor=0A0D12"></a>
+  <a href="LICENSE"><img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
+  <img alt="python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-95A0AF?style=flat-square&labelColor=0A0D12">
+  <a href="https://korbin.eu"><img alt="by Korbin" src="https://img.shields.io/badge/by-KORBIN-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
+</p>
+
+<p align="center"><b>An open standard by <a href="https://korbin.eu">Korbin</a>, an EU-based software studio.</b><br>
+<a href="SPEC.md">Specification</a> · <a href="#quick-start">Quick start</a> · <a href="#verified-brands">Verified brands</a> · <a href="SECURITY.md">Security</a></p>
+
+---
 
 # QR Seal
-
-**Verifiable QR codes that still work in every camera app.**
-An open standard and reference implementation by [Korbin](https://korbin.eu).
 
 A normal QR code can't tell you who made it, so a sticker over a parking meter or a
 code in a phishing email looks exactly like the real thing. QR Seal adds a digital
@@ -34,6 +46,16 @@ https://voltway.example/p/s2?sn=EU27A0441#~qs1.<selector>.<expiry>.<label>.<sign
    a code is before it opens.
 
 Full details: [SPEC.md](SPEC.md) (draft v0.2).
+
+## Demo
+
+<p align="center">
+  <img src="assets/studio.png" alt="QR Seal studio: five demo codes and their verdicts" width="68%">&nbsp;&nbsp;
+  <img src="assets/scanner.png" alt="QR Seal phone scanner showing a verified code" width="24%">
+</p>
+
+The studio makes sealed codes and shows how five kinds of code are judged. The phone scanner
+reads a code, shows the verdict and reads it aloud. Demo brands use the reserved `.example` domain.
 
 ## Quick start
 
@@ -73,10 +95,16 @@ Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Licence and trademarks
 
-Code and spec: [MIT](LICENSE) © 2026 Korbin.
+Code and spec: [MIT](LICENSE) © 2026 Korbin. The Korbin name, wordmark and Corvus mark are
+Korbin's brand assets and are not covered by the MIT licence.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. QR Seal is not
 affiliated with or endorsed by DENSO WAVE.
 
 ## Third-party code
 
-`qrseal/static/jsQR.js` is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache License 2.0.
+- `qrseal/static/jsQR.js`: [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache License 2.0.
+- `qrseal/static/fonts/`: Space Grotesk, Space Mono and Sora (subset), SIL Open Font License 1.1.
+
+---
+
+<p align="center"><sub><b>KORBIN</b> · We build the system your idea runs on. · <a href="https://korbin.eu">korbin.eu</a></sub></p>

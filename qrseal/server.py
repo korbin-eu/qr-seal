@@ -76,7 +76,7 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("/static/") and "/.." not in p:
             f = STATIC / p[len("/static/"):]
             if f.is_file():
-                ct = {"js": "text/javascript", "css": "text/css"}.get(f.suffix[1:], "application/octet-stream")
+                ct = {"js": "text/javascript", "css": "text/css", "woff2": "font/woff2"}.get(f.suffix[1:], "application/octet-stream")
                 return self._send(200, f.read_bytes(), ct + "; charset=utf-8")
         if p == "/api/demos":
             out = []

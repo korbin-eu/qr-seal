@@ -22,4 +22,4 @@ qrseal = "qrseal.cli:main"
 include = ["qrseal*"]
 
 [tool.setuptools.package-data]
-qrseal = ["static/*"]
+qrseal = ["static/*", "static/fonts/*"]
