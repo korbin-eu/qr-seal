@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Seal by Korbin · Studio</title><style id="css"></style></head><body><div class="kbar"><div class="in"><a class="kmark" href="https://korbin.eu">Korbin.</a><span class="kprod">QR Seal</span><a class="k2" href="/scan">Open scanner →</a></div></div><div class="wrap">
+<header><h1>QR Seal</h1></header>
+<p class="sub">A QR code that still works in every camera app, but lets a supporting scanner prove who made it <i>before</i> you open it. An open standard by Korbin. Draft v0.2.</p>
+<div class="how">
+ <div><b>1 · Normal QR</b>The signature hides in the URL fragment. Old scanners just open the link.</div>
+ <div><b>2 · Key in DNS</b>The issuer publishes a public key at <code>sel._qrseal.domain</code>, like DKIM for email.</div>
+ <div><b>3 · Check before opening</b>The scanner shows who signed it, says it out loud, and blocks altered codes.</div>
+</div>
+<h2>Five codes, five verdicts</h2>
+<p class="sub">Scan these from your phone with the scanner page, or with your normal camera to see that they still work.</p>
+<div class="grid" id="demos"></div>
+<div class="two">
+<div><h2>Make a sealed code</h2><form id="mk" class="card">
+ <div><label>Destination (https)</label><input name="url" value="https://voltway.example/service/book?dealer=ANT01" required></div>
+ <div><label>Spoken label</label><input name="label" value="Voltway service booking, Antwerp dealer"></div>
+ <div><label>Signing key</label><select name="key" id="keys"></select></div>
+ <div><label>Valid for (days, empty = no expiry)</label><input name="days" type="number" min="1" value="365"></div>
+ <button>Seal it</button><div id="mkout"></div></form></div>
+<div><h2>Check any code</h2><form id="vf" class="card">
+ <div><label>Paste a scanned link</label><textarea name="text" rows="4" placeholder="https://..."></textarea></div>
+ <div><label>…or upload a photo of a QR code</label><input type="file" id="ph" accept="image/*"></div>
+ <button>Verify</button><div id="vout"></div></form></div>
+</div>
+<div class="kfoot">QR Seal is an open standard by <a href="https://korbin.eu">Korbin</a>. © Korbin 2026. “QR Code” is a registered trademark of DENSO WAVE INCORPORATED; not affiliated.</div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+fetch("/static/style.css").then(r=>r.text()).then(t=>document.getElementById("css").textContent=t);
+fetch("/api/demos").then(r=>r.json()).then(ds=>{document.getElementById("demos").innerHTML=ds.map(d=>
+ `<div class="card"><h3>${esc(d.title)}</h3><img src="${d.png}" alt="QR code: ${esc(d.title)}">${verdictHTML(d.result)}</div>`).join("")});
+fetch("/api/keys").then(r=>r.json()).then(ks=>{document.getElementById("keys").innerHTML=ks.map(k=>`<option>${esc(k)}</option>`).join("")});
+mk.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(mk));const r=await api("/api/make",f);
+ mkout.innerHTML=r.error?`<div class="verdict bad"><div class="vbody">${esc(r.error)}</div></div>`:
+ `<img src="${r.png}" style="width:220px;display:block;margin:12px auto" alt="sealed QR code">${verdictHTML(r.result)}
+  <code class="s">${esc(r.sealed)}</code><div class="vmeta">QR size: version ${r.version_plain} plain → version ${r.version_sealed} sealed</div>`};
+vf.onsubmit=async e=>{e.preventDefault();const file=ph.files[0];
+ const r=file?await api("/api/decode",file,true):await api("/api/verify",{text:vf.text.value});
+ vout.innerHTML=`<div style="margin-top:10px">${verdictHTML(r,{open:true})}</div>`};
+</script></body></html>

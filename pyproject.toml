@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qrseal"
+version = "0.2.0"
+description = "Verifiable QR codes that still work in every camera app. An open standard by Korbin."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Korbin" }]
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42", "qrcode[pil]>=7.4", "dnspython>=2.6", "zxing-cpp>=2.2"]
+
+[project.urls]
+Homepage = "https://korbin.eu"
+
+[project.scripts]
+qrseal = "qrseal.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qrseal*"]
+
+[tool.setuptools.package-data]
+qrseal = ["static/*"]

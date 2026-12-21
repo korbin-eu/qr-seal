@@ -1,0 +1,61 @@
+import time
+from qrseal.core import Resolver, new_key, public_b64, seal_url, verify
+from qrseal.render import decode_image, qr_png
+
+k = new_key(); evil = new_key()
+R = Resolver(local={"voltway.example": {"qr1": public_b64(k)},
+                    "voltway-pay.example": {"qr1": public_b64(evil)}}, use_network=False)
+B = {"voltway.example": {"name": "Voltway Mobility (demo brand)"}}
+U = "https://parking.voltway.example/pay?meter=4411"
+
+def check(name, got, want):
+    assert got == want, f"{name}: {got} != {want}"
+    print(f"ok  {name:38s} {got}")
+
+s = seal_url(U, k, "qr1", "Parking payment, meter 4411", int(time.time()) + 3600)
+r = verify(s, R, B)
+check("genuine", r.status, "VERIFIED"); assert r.url == U and r.label.startswith("Parking")
+check("genuine via subdomain key lookup", r.signer, "voltway.example")
+check("tampered url", verify(s.replace("4411", "9999"), R, B).status, "INVALID")
+check("tampered label", verify(s.replace(s.split(".")[-2], "QUJD"), R, B).status, "INVALID")
+check("seal moved to other url", verify("https://evil.com/x#" + s.split("#", 1)[1], R, B).status, "NO_KEY")
+check("lookalike domain own key",
+      verify(seal_url("https://parking.voltway-pay.example/pay", evil, "qr1", "Parking payment"), R, B).status, "SIGNED")
+check("forged with wrong key", verify(seal_url(U, evil, "qr1", "x"), R, B).status, "INVALID")
+check("unsealed", verify(U, R, B).status, "UNSEALED")
+check("expired", verify(seal_url(U, k, "qr1", "", int(time.time()) - 5), R, B).status, "EXPIRED")
+check("unknown selector", verify(seal_url(U, k, "old", ""), R, B).status, "NO_KEY")
+R2 = Resolver(local={"voltway.example": {"qr1": ""}}, use_network=False)
+check("revoked key", verify(s, R2, B).status, "NO_KEY")
+check("punycode warning", bool(verify("https://xn--n-0xa.com/", R, B).warnings), True)
+check("existing fragment kept",
+      verify(seal_url("https://voltway.example/a#sec", k, "qr1", "x"), R, B).url, "https://voltway.example/a#sec")
+check("case-insensitive host", verify(seal_url("https://VOLTWAY.example/a", k, "qr1"), R, B).status, "VERIFIED")
+check("round trip through PNG", verify(decode_image(qr_png(s, "Sealed · voltway.example"))[0], R, B).status, "VERIFIED")
+print("sealed length", len(s), "chars:", s)
+
+# --- v0.2: crypto agility + downgrade protection
+R3 = Resolver(local={"voltway.example": {"qr1": "mldsa44:" + public_b64(k)}}, use_network=False)
+r3 = verify(s, R3, B)
+check("unknown algorithm fails closed", r3.status, "NO_KEY"); assert "unsupported" in r3.warnings[-1]
+R4 = Resolver(local={"voltway.example": {"qr1": public_b64(k), "_pq": "required"}}, use_network=False)
+check("pq=required rejects classical seal", verify(s, R4, B).status, "INVALID")
+R5 = Resolver(local={"voltway.example": {"qr1": "ed25519:" + public_b64(k)}}, use_network=False)
+check("explicit ed25519 key record", verify(s, R5, B).status, "VERIFIED")
+print("all tests passed")
+
+# --- DNS record parsing (mocked resolver, no network)
+import dns.resolver as _dr
+class _Rec:
+    def __init__(self, t): self.strings = [t.encode()]
+def _fake(name, rtype, lifetime=None):
+    if name == "qr1._qrseal.voltway.example":
+        return [_Rec(f"v=QRS1; k=ed25519; p={public_b64(k)}")]
+    raise _dr.NXDOMAIN()
+_orig, _dr.resolve = _dr.resolve, _fake
+RD = Resolver(use_network=True); RD._well_known = lambda h, s: None
+check("key found via DNS TXT", verify(s, RD, B).key_source, "dns")
+_dr.resolve = lambda n, t, lifetime=None: [_Rec("v=QRS1; k=ed25519; p=")] if n.startswith("qr1._qrseal.") else (_ for _ in ()).throw(_dr.NXDOMAIN())
+check("revoked via empty p= in DNS", verify(s, RD, B).status, "NO_KEY")
+_dr.resolve = _orig
+print("dns tests passed")

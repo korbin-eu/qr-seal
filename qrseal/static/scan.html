@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QR Seal by Korbin · Scanner</title><style id="css"></style><style>
+body{background:#000;color:#fff;height:100vh;overflow:hidden}video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:fixed;left:50%;top:42%;width:64vmin;height:64vmin;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.top{position:fixed;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) 18px 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#fff;font-size:14px;opacity:.8}
+.sheet{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);border-radius:18px;padding:14px;transform:translateY(130%);transition:transform .25s}
+.sheet.on{transform:none}.sheet .verdict{font-size:16px}.sheet .vhead{font-size:18px}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1;background:#eef0f3;color:var(--ink)}
+.hint{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));text-align:center;font-size:14px;opacity:.85}
+.hint label{display:inline-block;margin-top:10px;background:#fff;color:#000;padding:10px 16px;border-radius:999px;font-weight:700}
+</style></head><body>
+<video id="v" playsinline muted></video><div class="frame" aria-hidden="true"></div>
+<div class="top"><span>Korbin. <span style="opacity:.7;font-weight:500">QR Seal scanner</span></span><a href="/">Studio</a></div>
+<div class="hint" id="hint">Point at a QR code<br><label>Take a photo instead<input type="file" accept="image/*" capture="environment" id="ph" hidden></label></div>
+<div class="sheet" id="sh" role="dialog" aria-live="assertive"><div id="res"></div>
+ <div class="row"><button id="again">Scan again</button><button id="say">🔊 Read aloud</button></div></div>
+<canvas id="c" hidden></canvas>
+<script src="/static/jsQR.js"></script>
+<script src="/static/common.js"></script>
+<script>
+fetch("/static/style.css").then(r=>r.text()).then(t=>document.getElementById("css").textContent=t);
+let busy=false,last=null;
+function show(r){last=r;res.innerHTML=verdictHTML(r,{open:true});sh.classList.add("on");hint.style.display="none";
+ if(navigator.vibrate)navigator.vibrate(r.safe_to_open?40:[80,60,80]);speak(r);}
+again.onclick=()=>{sh.classList.remove("on");hint.style.display="";busy=false};
+say.onclick=()=>last&&speak(last);
+ph.onchange=async()=>{if(!ph.files[0])return;busy=true;show(await api("/api/decode",ph.files[0],true))};
+async function start(){
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});v.srcObject=s;await v.play();tick();}
+ catch(e){hint.innerHTML="Camera not available here"+(location.protocol!=="https:"?" (needs https)":"")+
+  '<br><label>Take a photo instead<input type="file" accept="image/*" capture="environment" id="ph2" hidden></label>';
+  document.getElementById("ph2").onchange=async ev=>{show(await api("/api/decode",ev.target.files[0],true))};}
+}
+function tick(){requestAnimationFrame(tick);if(busy||v.readyState<2||!window.jsQR)return;
+ const w=c.width=v.videoWidth,h=c.height=v.videoHeight,x=c.getContext("2d",{willReadFrequently:true});
+ x.drawImage(v,0,0,w,h);const code=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});
+ if(code&&code.data){busy=true;api("/api/verify",{text:code.data}).then(show);}}
+start();
+</script></body></html>
