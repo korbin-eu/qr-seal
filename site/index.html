@@ -195,9 +195,10 @@ document.getElementById("check").onclick=async()=>{document.getElementById("out"
 document.getElementById("photo").onchange=async e=>{const t=await decodeFile(e.target.files[0]);document.getElementById("out").innerHTML=t?card(await check(t),true):card({status:"NOT_A_URL",headline:"No QR code found in the photo",warnings:[]})};
 // camera scanner
 const S=document.getElementById("scan"),V=document.getElementById("v"),C=document.getElementById("c");let busy=false,last=null,stream=null;
-function speak(r){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(r.spoken))}catch(e){}}
+function pickVoice(){try{const vs=speechSynthesis.getVoices(),lang=(document.documentElement.lang||navigator.language||'en').slice(0,2);const ok=vs.filter(v=>v.lang&&v.lang.slice(0,2)===lang&&!/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed/i.test(v.name));return ok.find(v=>/Premium|Enhanced|Natural|Neural|Google/i.test(v.name))||ok.find(v=>v.localService)||ok[0]||null}catch(e){return null}}
+function speak(r){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.spoken||r.headline);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=0.95;u.pitch=1;u.volume=0.8;speechSynthesis.speak(u)}catch(e){}}
 async function show(t){last=await check(t);document.getElementById("res").innerHTML=card(last,true);document.getElementById("sheet").classList.add("on");
- if(navigator.vibrate)navigator.vibrate(last.safeToOpen?40:[80,60,80]);speak(last)}
+ if(navigator.vibrate)navigator.vibrate(last.safeToOpen?40:[80,60,80])}
 function tick(){if(!S.classList.contains("on"))return;requestAnimationFrame(tick);if(busy||V.readyState<2)return;
  const w=C.width=V.videoWidth,h=C.height=V.videoHeight,x=C.getContext("2d",{willReadFrequently:true});x.drawImage(V,0,0,w,h);
  const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});if(q&&q.data){busy=true;show(q.data)}}

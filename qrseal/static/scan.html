@@ -22,7 +22,7 @@ body{background:#000;color:#fff;height:100vh;overflow:hidden}video{position:fixe
 fetch("/static/style.css").then(r=>r.text()).then(t=>document.getElementById("css").textContent=t);
 let busy=false,last=null;
 function show(r){last=r;res.innerHTML=verdictHTML(r,{open:true});sh.classList.add("on");hint.style.display="none";
- if(navigator.vibrate)navigator.vibrate(r.safe_to_open?40:[80,60,80]);speak(r);}
+ if(navigator.vibrate)navigator.vibrate(r.safe_to_open?40:[80,60,80]);}
 again.onclick=()=>{sh.classList.remove("on");hint.style.display="";busy=false};
 say.onclick=()=>last&&speak(last);
 ph.onchange=async()=>{if(!ph.files[0])return;busy=true;show(await api("/api/decode",ph.files[0],true))};
