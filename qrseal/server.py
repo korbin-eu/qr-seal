@@ -105,7 +105,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/keys":
             b = store.load_json("brands.json", {})
             # post-quantum keys first, so the studio signs with ML-DSA-44 by default
-            ks = sorted(store.list_keys(), key=lambda k: (alg_of(store.load_key(*k)) != "ml-dsa-44", k[0] not in b, k))
+            ks = sorted(store.list_keys(), key=lambda k: (not alg_of(store.load_key(*k)).startswith("ml-dsa"), k[0] not in b, k))
             return self._send(200, [f"{d}|{s}" for d, s in ks])
         return self._send(404, {"error": "not found"})
 

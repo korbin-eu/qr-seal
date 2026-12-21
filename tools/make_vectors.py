@@ -3,16 +3,20 @@ Keys come from fixed seeds so the file is reproducible except for ML-DSA signatu
 import json, hashlib
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey, MLDSA65PrivateKey, MLDSA87PrivateKey
 from qrseal.core import Batch, Resolver, seal_url, seal_one, verify, public_b64, b64u, _msg1
 
 seed = lambda s: hashlib.sha256(s.encode()).digest()
 ed = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-ed25519"))
 other = Ed25519PrivateKey.from_private_bytes(seed("qrseal-vectors-other"))
 pq = MLDSA44PrivateKey.from_seed_bytes(seed("qrseal-vectors-mldsa44"))
+pq65 = MLDSA65PrivateKey.from_seed_bytes(seed("qrseal-vectors-mldsa65"))
+pq87 = MLDSA87PrivateKey.from_seed_bytes(seed("qrseal-vectors-mldsa87"))
 NOW = 1798761600  # 2027-01-01T00:00:00Z
 trust = {"voltway.example": {"qr1": "ed25519:" + public_b64(ed), "pq1": "ml-dsa-44:" + public_b64(pq),
-                             "old": "", "pqonly": "ml-dsa-44:" + public_b64(ed)},
+                             "old": "", "pqonly": "ml-dsa-44:" + public_b64(ed),
+                             "pq65": "ml-dsa-65:" + public_b64(pq65), "pq87": "ml-dsa-87:" + public_b64(pq87),
+                             "pq87as44": "ml-dsa-44:" + public_b64(pq87)},
          "voltway-support.example": {"qr1": "ed25519:" + public_b64(other)},
          "strict.example": {"qr1": "ed25519:" + public_b64(ed), "_pq": "required"}}
 brands = {"voltway.example": {"name": "Voltway Mobility"}}
@@ -31,11 +35,17 @@ boolsize = dict(manifest, batch="vec-boolsize", size=True)
 # 1.1 default: one code, one qs2 seal, batch of one
 one_a, man_a = seal_one("https://voltway.example/pay/one", pq, "pq1", "Single code A", NOW + 86400, batch_id="c-vec-one-a")
 one_b, man_b = seal_one("https://voltway.example/pay/two", pq, "pq1", "Single code B", NOW + 86400, batch_id="c-vec-one-b")
+# 1.2: stronger ML-DSA parameter sets
+c65, man65 = seal_one("https://voltway.example/pay/65", pq65, "pq65", "Level 65", NOW + 86400, batch_id="c-vec-65")
+c87, man87 = seal_one("https://voltway.example/pay/87", pq87, "pq87", "Level 87", NOW + 86400, batch_id="c-vec-87")
+lie = dict(man87, batch="c-vec-87-lie", alg="ml-dsa-44")  # batch file claims a different algorithm than the key
+c87lie = c87.replace(".c-vec-87.", ".c-vec-87-lie.")
+c87as44, man87as44 = seal_one("https://voltway.example/pay/87b", pq87, "pq87as44", "Wrong k=", NOW + 86400, batch_id="c-vec-87as44")
+man87as44 = dict(man87as44, alg="ml-dsa-44")
 manifests = {"voltway.example": {"vec-2027": manifest, "vec-forged": forged, "vec-boolsize": boolsize,
-                                 "c-vec-one-a": man_a, "c-vec-one-b": man_b}}
-R = Resolver(local=trust, manifests={("voltway.example", "vec-2027"): manifest, ("voltway.example", "vec-forged"): forged,
-                                     ("voltway.example", "vec-boolsize"): boolsize,
-                                     ("voltway.example", "c-vec-one-a"): man_a, ("voltway.example", "c-vec-one-b"): man_b}, use_network=False)
+                                 "c-vec-one-a": man_a, "c-vec-one-b": man_b, "c-vec-65": man65, "c-vec-87": man87,
+                                 "c-vec-87-lie": lie, "c-vec-87as44": man87as44}}
+R = Resolver(local=trust, manifests={(d, b): m for d, bs in manifests.items() for b, m in bs.items()}, use_network=False)
 
 U = "https://parking.voltway.example/pay?meter=4411"
 
@@ -106,6 +116,10 @@ cases = [
     ("single qs2 code with its URL swapped for the other code's", one_a.replace("/pay/one", "/pay/two")),
     ("single qs2 code with index 1 in a batch of one", one_a.replace(".c-vec-one-a.0.", ".c-vec-one-a.1.")),
     ("single qs2 code moved to another site", "https://evil.example/pay/one#" + one_a.split("#", 1)[1]),
+    ("ML-DSA-65 single code verifies", c65),
+    ("ML-DSA-87 single code verifies", c87),
+    ("batch file claiming another algorithm than the key is rejected", c87lie),
+    ("ML-DSA-87 key published as k=ml-dsa-44 is rejected", c87as44),
     ("label of exactly 64 characters is fine", raw_seal("https://voltway.example/b", ed, "qr1", "x" * 64)),
 ]
 out = []

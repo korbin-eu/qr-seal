@@ -3,7 +3,7 @@
   qrseal keygen  example.com [--selector pq1] [--classical] [--brand "Example Ltd"]
   qrseal make    https://example.com/x --domain example.com [--selector pq1] --label "..." [--days 365] [-o code.png] [--publish-dir .]
   qrseal batch   urls.txt --domain example.com --selector pq1 --id launch-2027 [--dual qr1] [--days 365] -o out/
-  qrseal verify  <url | image.png> [--offline] [--json]
+  qrseal verify  <url | image.png> [--offline] [--json] [--system-dns]
   qrseal revoke  example.com --selector qr1
 """
 from __future__ import annotations
@@ -18,8 +18,11 @@ from . import __version__, store
 from .core import Batch, Resolver, alg_of, dns_record, public_b64, seal_one, seal_url, verify
 
 
-def resolver(offline=False):
-    return Resolver(local=store.load_json("trust.json", {}), manifests=store.manifests(), use_network=not offline)
+def resolver(offline=False, system_dns=False):
+    r = Resolver(local=store.load_json("trust.json", {}), manifests=store.manifests(), use_network=not offline)
+    if system_dns:
+        r.doh = ""  # plain DNS via the system resolver: only on trusted networks
+    return r
 
 
 def _read_rows(path: Path):
@@ -37,10 +40,12 @@ def main(argv=None):
     k = sub.add_parser("keygen", help="create a signing key and print the DNS record to publish")
     k.add_argument("domain"); k.add_argument("--selector", help="default: pq1 (qr1 with --classical)")
     k.add_argument("--classical", action="store_true",
-                   help="legacy Ed25519 key for qs1 seals (default: ML-DSA-44 for post-quantum qs2 seals)")
+                   help="legacy Ed25519 key for qs1 seals (default: ML-DSA for post-quantum qs2 seals)")
     k.add_argument("--pq", action="store_true", help=argparse.SUPPRESS)  # the default since 1.1
+    k.add_argument("--level", choices=["44", "65", "87"], default="44",
+                   help="ML-DSA parameter set (default 44; 87 is the CNSA 2.0 level, same code size, bigger DNS record)")
     k.add_argument("--brand", help="also mark as a verified brand in the local demo registry")
-    m = sub.add_parser("make", help="seal one URL (qs2 post-quantum with an ML-DSA-44 key, qs1 with a legacy Ed25519 key)")
+    m = sub.add_parser("make", help="seal one URL (qs2 post-quantum with an ML-DSA key, qs1 with a legacy Ed25519 key)")
     m.add_argument("url"); m.add_argument("--domain", required=True); m.add_argument("--selector", default="pq1")
     m.add_argument("--label", default=""); m.add_argument("--days", type=int); m.add_argument("-o", "--out")
     m.add_argument("--publish-dir", default=".", help="where to write the batch manifest for a qs2 seal (default: .)")
@@ -52,8 +57,13 @@ def main(argv=None):
     b.add_argument("--days", type=int); b.add_argument("-o", "--out", required=True)
     v = sub.add_parser("verify", help="check a sealed URL or a photo of a QR code")
     v.add_argument("target"); v.add_argument("--offline", action="store_true"); v.add_argument("--json", action="store_true")
+    v.add_argument("--system-dns", action="store_true", help="look keys up with the system resolver instead of DNS-over-HTTPS (trusted networks only)")
     r = sub.add_parser("revoke", help="revoke a key in the local trust store")
     r.add_argument("domain"); r.add_argument("--selector", required=True)
+    g = sub.add_parser("registry", help="sign or check a brand registry file (the list behind green verdicts)")
+    g.add_argument("action", choices=["sign", "check"]); g.add_argument("file", help="sign: brands JSON {domain: {name}}; check: registry file")
+    g.add_argument("--domain", default="korbin.eu"); g.add_argument("--selector", default="brands")
+    g.add_argument("--key-id", default="korbin-2026"); g.add_argument("--days", type=int, default=365); g.add_argument("-o", "--out")
     a = ap.parse_args(argv)
 
     if a.cmd == "keygen":
@@ -61,7 +71,7 @@ def main(argv=None):
             sys.exit("choose --classical or the default post-quantum key, not both")
         pq = not a.classical
         a.selector = a.selector or ("pq1" if pq else "qr1")
-        key = store.keygen(a.domain, a.selector, pq=pq)
+        key = store.keygen(a.domain, a.selector, pq=pq, alg=f"ml-dsa-{a.level}")
         store.publish_local(a.domain, a.selector, key)
         if a.brand:
             store.add_brand(a.domain, a.brand)
@@ -69,7 +79,8 @@ def main(argv=None):
         print("Publish ONE of these so any scanner in the world can verify:")
         print(f"  DNS TXT  {a.selector}._qrseal.{a.domain}  \"{dns_record(key)}\"")
         if pq:
-            print("           (an ML-DSA-44 record is ~1.8 kB: split it into 255-byte strings; DNS-over-HTTPS handles it)")
+            size = {"ml-dsa-44": "1.8", "ml-dsa-65": "2.6", "ml-dsa-87": "3.5"}[alg_of(key)]
+            print(f"           (this record is ~{size} kB: split it into 255-byte strings; DNS-over-HTTPS handles it)")
         print(f"  HTTPS    https://{a.domain}/.well-known/qrseal.json")
         print("           " + json.dumps({"keys": {a.selector: f"{alg_of(key)}:" + public_b64(key)}}))
         if not pq:
@@ -92,7 +103,7 @@ def main(argv=None):
                 sys.exit(f"{mf} already exists; not overwriting it")
             mf.write_text(json.dumps(manifest, separators=(",", ":")))
             store.save_manifest(a.domain, manifest)
-            print(f"Post-quantum qs2 seal (ML-DSA-44). Publish {mf} at "
+            print(f"Post-quantum qs2 seal ({alg_of(key).upper()}). Publish {mf} at "
                   f"https://{a.domain}/.well-known/qrseal/batch/{manifest['batch']}.json", file=sys.stderr)
             print("To seal many codes with one signature, use: qrseal batch", file=sys.stderr)
         else:
@@ -121,7 +132,7 @@ def main(argv=None):
         for i, u in enumerate(urls):
             (out / "codes" / f"{a.id}-{i:05d}.png").write_bytes(qr_png(u, f"Sealed · {a.domain}"))
         store.save_manifest(a.domain, manifest)
-        print(f"Sealed {len(urls)} codes in batch '{a.id}' (ML-DSA-44, one signature for the whole batch).")
+        print(f"Sealed {len(urls)} codes in batch '{a.id}' ({alg_of(key).upper()}, one signature for the whole batch).")
         print(f"Publish {wk / (a.id + '.json')} at https://{a.domain}/.well-known/qrseal/batch/{a.id}.json")
         print(f"Codes: {out / 'codes'}   URLs: {out / 'urls.txt'}")
     elif a.cmd == "verify":
@@ -132,7 +143,7 @@ def main(argv=None):
             if not codes:
                 sys.exit("no QR code found in image")
             t = codes[0]
-        res = verify(t, resolver(a.offline), store.load_json("brands.json", {}))
+        res = verify(t, resolver(a.offline, a.system_dns), store.load_json("brands.json", {}))
         if a.json:
             print(json.dumps(res.to_dict(), indent=2, ensure_ascii=False))
         else:
@@ -142,6 +153,20 @@ def main(argv=None):
             print("   → " + res.url)
             for w in res.warnings: print("   ! " + w)
         sys.exit(0 if res.safe_to_open else 2)
+    elif a.cmd == "registry":
+        from . import registry
+        doc = json.loads(Path(a.file).read_text())
+        if a.action == "sign":
+            signed = registry.sign_registry(doc, store.load_key(a.domain, a.selector), a.key_id, a.days)
+            out = json.dumps(signed, ensure_ascii=False, separators=(",", ":"))
+            Path(a.out).write_text(out) if a.out else print(out)
+            print(f"Signed {len(doc)} brands with {a.domain}/{a.selector} ({a.key_id}), valid {a.days} days.", file=sys.stderr)
+        else:
+            try:
+                brands = registry.load_registry(doc)
+            except ValueError as e:
+                sys.exit(f"INVALID registry: {e}")
+            print(f"Valid registry: {len(brands)} brands: " + ", ".join(f"{d} ({v['name']})" for d, v in sorted(brands.items())))
     elif a.cmd == "revoke":
         store.revoke(a.domain, a.selector)
         print(f"Revoked {a.selector} for {a.domain} in the local trust store "

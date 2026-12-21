@@ -41,13 +41,20 @@ from dataclasses import dataclass, field
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey, MLDSA44PublicKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA44PrivateKey, MLDSA44PublicKey, MLDSA65PrivateKey, MLDSA65PublicKey, MLDSA87PrivateKey, MLDSA87PublicKey)
 
 MARK = "~qs1."           # kept for backwards compatibility
 SEAL_RE = re.compile(r"~qs([0-9])\.")
 ID_RE = re.compile(r"^[a-z0-9-]{1,32}$")
 SEL_RE = ID_RE
-ALGS = {"qs1": {"ed25519"}, "qs2": {"ml-dsa-44"}}
+ALGS = {"qs1": {"ed25519"}, "qs2": {"ml-dsa-44", "ml-dsa-65", "ml-dsa-87"}}
+# ML-DSA parameter sets (FIPS 204): private class, public class. The signature only lives in the batch
+# file, so a stronger level makes printed codes no bigger; only the DNS key record grows.
+MLDSA = {"ml-dsa-44": (MLDSA44PrivateKey, MLDSA44PublicKey),
+         "ml-dsa-65": (MLDSA65PrivateKey, MLDSA65PublicKey),
+         "ml-dsa-87": (MLDSA87PrivateKey, MLDSA87PublicKey)}
+PQ_PRIVATE = tuple(v[0] for v in MLDSA.values())
 QS1_ALGS = ALGS["qs1"]
 MAX_BATCH = 65536
 MLDSA_CTX = b"QRS2"
@@ -235,14 +242,14 @@ class Batch:
         self.items.append((url, _check_base(url), label, salt if salt is not None else os.urandom(16)))
         return len(self.items) - 1
 
-    def sign(self, key: MLDSA44PrivateKey, selector: str):
+    def sign(self, key, selector: str):
         if not ID_RE.match(selector):
             raise ValueError("selector must match [a-z0-9-]{1,32}")
         leaves = [leaf_hash(_leaf_data(self.id, i, salt, base, label, self.exp))
                   for i, (_, base, label, salt) in enumerate(self.items)]
         root = tree_root(leaves)
         sig = key.sign(_msg_root(self.id, selector, len(leaves), root, self.exp), MLDSA_CTX)
-        manifest = {"v": "QRS2", "batch": self.id, "selector": selector, "alg": "ml-dsa-44",
+        manifest = {"v": "QRS2", "batch": self.id, "selector": selector, "alg": alg_of(key),
                     "size": len(leaves), "exp": self.exp, "root": b64u(root), "sig": b64u(sig),
                     "leaves": [b64u(x) for x in leaves]}
         urls = [_append(url if parse(url)[1] else base,
@@ -269,7 +276,7 @@ def seal_one(url: str, key, selector: str, label: str = "", expires: int | None 
     issuer publishes the manifest at /.well-known/qrseal/batch/<batch>.json.
     Ed25519 (legacy): a qs1 seal. Returns (url, None).
     """
-    if isinstance(key, MLDSA44PrivateKey):
+    if isinstance(key, PQ_PRIVATE):
         b = Batch(batch_id or new_batch_id(), expires=expires)
         b.add(url, label)
         manifest, urls = b.sign(key, selector)
@@ -291,6 +298,10 @@ def _txt_fields(txt: str) -> dict:
     return {k.strip().lower(): v.strip() for k, v in (x.split("=", 1) for x in txt.split(";") if "=" in x)}
 
 
+# Shown on every code that passes on a classical (Ed25519) seal alone. In December 2026 the NSA
+# put 256-bit elliptic curves, Ed25519 included, on its replace-now list.
+CLASSICAL_WARNING = "Classical seal (Ed25519): ask the issuer to move to a post-quantum seal"
+
 LOOKUP_FAILED = object()  # a key lookup failed (timeout, SERVFAIL): the result is UNAVAILABLE
 
 
@@ -306,7 +317,24 @@ class Resolver:
     manifests: dict = field(default_factory=dict)
     use_network: bool = True
     timeout: float = 3.0
-    doh: str = "https://cloudflare-dns.com/dns-query"  # fallback transport; "" to disable
+    # Keys are looked up over DNS-over-HTTPS (TLS-authenticated, so a hostile Wi-Fi network can't
+    # answer with its own key). "" uses the system resolver instead (plain DNS: only on trusted
+    # networks, or with a DNSSEC-validating resolver). There is no fallback from one to the other.
+    doh: str = "https://cloudflare-dns.com/dns-query"
+    cache_ttl: float = 3600.0  # seconds to reuse a key or batch file; fewer fetches = less scan tracking
+    _cache: dict = field(default_factory=dict, repr=False)
+
+    def _cached(self, key, fn):
+        hit = self._cache.get(key)
+        now = time.monotonic()
+        if hit and now - hit[0] < self.cache_ttl:
+            return hit[1]
+        val = fn()
+        if val is not LOOKUP_FAILED and val is not None:  # never cache failures or misses
+            if len(self._cache) > 512:
+                self._cache.clear()
+            self._cache[key] = (now, val)
+        return val
 
     def candidates(self, host: str):
         labels = host.split(".")
@@ -335,19 +363,19 @@ class Resolver:
     def _txt(self, name: str):
         """TXT strings for a name: a list (empty if the name has none), or LOOKUP_FAILED.
 
-        Tries the system resolver first. If that fails in transport (timeout, SERVFAIL, a resolver
-        that drops large answers, such as a ~1.8 kB ML-DSA key), it asks the same question over
-        DNS-over-HTTPS. It never moves on to another name: that stays the caller's decision.
+        Uses DNS-over-HTTPS when `doh` is set, else the system resolver. Never falls back from one
+        transport to the other: an attacker who can block DoH must not be able to force a lookup
+        over plain DNS they can spoof. It never moves on to another name: that is the caller's job.
         """
-        try:
-            import dns.resolver
-            ans = dns.resolver.resolve(name, "TXT", lifetime=self.timeout)
-            return [b"".join(r.strings).decode(errors="replace") for r in ans]
-        except Exception as e:
-            if {c.__name__ for c in type(e).__mro__} & {"NXDOMAIN", "NoAnswer"}:
-                return []
         if not self.doh:
-            return LOOKUP_FAILED
+            try:
+                import dns.resolver
+                ans = dns.resolver.resolve(name, "TXT", lifetime=self.timeout)
+                return [b"".join(r.strings).decode(errors="replace") for r in ans]
+            except Exception as e:
+                if {c.__name__ for c in type(e).__mro__} & {"NXDOMAIN", "NoAnswer"}:
+                    return []
+                return LOOKUP_FAILED
         try:
             req = urllib.request.Request(f"{self.doh}?name={urllib.parse.quote(name)}&type=TXT",
                                          headers={"Accept": "application/dns-json", "User-Agent": "qrseal"})
@@ -368,7 +396,7 @@ class Resolver:
 
     def _dns(self, dom: str, sel: str):
         """KeyInfo; b"" for revoked or ambiguous; None for no record; LOOKUP_FAILED on a DNS error."""
-        txts = self._txt(f"{sel}._qrseal.{dom}")
+        txts = self._cached(("txt", sel, dom), lambda: self._txt(f"{sel}._qrseal.{dom}"))
         if txts is LOOKUP_FAILED:
             return LOOKUP_FAILED
         recs = [f for f in (_txt_fields(t) for t in txts) if f.get("v") == "QRS1"]
@@ -404,10 +432,12 @@ class Resolver:
             return self.manifests[(domain, batch)]
         if not self.use_network:
             return None
-        try:
-            return self._fetch_json(f"https://{domain}/.well-known/qrseal/batch/{batch}.json")
-        except Exception:
-            return None
+        def fetch():
+            try:
+                return self._fetch_json(f"https://{domain}/.well-known/qrseal/batch/{batch}.json")
+            except Exception:
+                return None
+        return self._cached(("batch", domain, batch), fetch)
 
 
 # ---------------------------------------------------------------- verification
@@ -509,7 +539,7 @@ def _verify_qs2(seal, base_c, ki: KeyInfo, resolver: Resolver) -> tuple[str, dic
         leaves = [ub64u(x) for x in m["leaves"]]
         root, sig = ub64u(m["root"]), ub64u(m["sig"])
         ok_shape = (m.get("v") == "QRS2" and m.get("batch") == seal["batch"] and m.get("selector") == seal["selector"]
-                    and m.get("alg") == "ml-dsa-44" and type(m.get("size")) is int and m.get("size") == len(leaves) <= MAX_BATCH
+                    and m.get("alg") == ki.alg and type(m.get("size")) is int and m.get("size") == len(leaves) <= MAX_BATCH
                     and m.get("exp") == seal["exp"] and all(len(x) == 32 for x in leaves))
     except (KeyError, ValueError, TypeError):
         return "INVALID", {"warn": "Batch manifest is malformed"}
@@ -519,7 +549,7 @@ def _verify_qs2(seal, base_c, ki: KeyInfo, resolver: Resolver) -> tuple[str, dic
     if leaf != leaves[seal["index"]] or tree_root(leaves) != root:
         return "INVALID", {}
     try:
-        MLDSA44PublicKey.from_public_bytes(ki.public_key).verify(
+        MLDSA[ki.alg][1].from_public_bytes(ki.public_key).verify(
             sig, _msg_root(seal["batch"], seal["selector"], len(leaves), root, seal["exp"]), MLDSA_CTX)
     except (InvalidSignature, ValueError):
         return "INVALID", {}
@@ -592,6 +622,8 @@ def verify(text: str, resolver: Resolver | None = None, brands: dict | None = No
         if st in ("NO_KEY", "UNAVAILABLE"):
             last = Result(st, base, host, signer=ki.domain, seal=seal["v"], warnings=w)
             continue
+        if seal["v"] == "qs1":
+            w = w + [CLASSICAL_WARNING]
         expires = _ub36(seal["exp"]) if seal["exp"] != "0" else None
         r = Result("SIGNED", base, host, signer=ki.domain, label=seal["label"], expires=expires,
                    key_source=ki.source, seal=seal["v"], post_quantum=seal["v"] == "qs2", warnings=w)
@@ -610,8 +642,9 @@ def new_key() -> Ed25519PrivateKey:
     return Ed25519PrivateKey.generate()
 
 
-def new_pq_key() -> MLDSA44PrivateKey:
-    return MLDSA44PrivateKey.generate()
+def new_pq_key(alg: str = "ml-dsa-44"):
+    """A post-quantum key: ml-dsa-44 (default), ml-dsa-65 or ml-dsa-87 (the CNSA 2.0 level)."""
+    return MLDSA[alg][0].generate()
 
 
 def public_raw(key) -> bytes:
@@ -624,7 +657,10 @@ def public_b64(key) -> str:
 
 
 def alg_of(key) -> str:
-    return "ml-dsa-44" if isinstance(key, MLDSA44PrivateKey) else "ed25519"
+    for name, (priv, pub) in MLDSA.items():
+        if isinstance(key, (priv, pub)):
+            return name
+    return "ed25519"
 
 
 def dns_record(key, pq_required: bool = False) -> str:

@@ -1,6 +1,6 @@
 {
   "name": "qrseal",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Verify QR Seal codes: verifiable QR codes that still work in every camera app. An open standard by Korbin.",
   "type": "module",
   "main": "./src/qrseal.js",
@@ -8,7 +8,7 @@
   "exports": { ".": { "types": "./src/qrseal.d.ts", "default": "./src/qrseal.js" } },
   "files": ["src", "README.md", "LICENSE"],
   "scripts": {
-    "test": "node test/vectors.test.mjs && node test/dns.test.mjs",
+    "test": "node test/vectors.test.mjs && node test/dns.test.mjs && node test/registry.test.mjs",
     "build": "esbuild src/browser.js --bundle --minify --format=iife --global-name=QRSeal --outfile=dist/qrseal.min.js"
   },
   "dependencies": {

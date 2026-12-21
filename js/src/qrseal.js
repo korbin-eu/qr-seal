@@ -2,14 +2,17 @@
 // An open standard by Korbin (https://korbin.eu). MIT licence.
 // Mirrors qrseal/core.py byte for byte; both must pass test-vectors/qrseal-v1.json.
 import { ed25519 } from '@noble/curves/ed25519';
-import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
+import { ml_dsa44, ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { sha256 } from '@noble/hashes/sha2';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const SEAL_RE = /~qs([0-9])\./;
 const ID_RE = /^[a-z0-9-]{1,32}$/;
-export const ALGS = { qs1: new Set(['ed25519']), qs2: new Set(['ml-dsa-44']) };
+export const ALGS = { qs1: new Set(['ed25519']), qs2: new Set(['ml-dsa-44', 'ml-dsa-65', 'ml-dsa-87']) };
+// ML-DSA parameter sets (FIPS 204). The signature only lives in the batch file, so a stronger
+// level makes printed codes no bigger.
+const MLDSA = { 'ml-dsa-44': ml_dsa44, 'ml-dsa-65': ml_dsa65, 'ml-dsa-87': ml_dsa87 };
 export const MAX_BATCH = 65536;
 const MLDSA_CTX = enc.encode('QRS2');
 
@@ -142,10 +145,28 @@ const txtFields = (t) => Object.fromEntries(t.split(';').filter((x) => x.include
 /** Returned by Resolver.find when a key lookup failed (timeout, SERVFAIL): the result is UNAVAILABLE. */
 export const LOOKUP_FAILED = Symbol('LOOKUP_FAILED');
 
+/** Shown on every code that passes on a classical (Ed25519) seal alone. In December 2026 the NSA
+ *  put 256-bit elliptic curves, Ed25519 included, on its replace-now list. */
+export const CLASSICAL_WARNING = 'Classical seal (Ed25519): ask the issuer to move to a post-quantum seal';
+
+const MAX_JSON = 4_000_000; // same limit as the Python verifier
+
 export class Resolver {
-  constructor({ local = {}, manifests = {}, useNetwork = true, doh = 'https://cloudflare-dns.com/dns-query', fetchImpl } = {}) {
-    Object.assign(this, { local, manifests, useNetwork, doh });
+  constructor({ local = {}, manifests = {}, useNetwork = true, doh = 'https://cloudflare-dns.com/dns-query', fetchImpl, cacheTtl = 3600 } = {}) {
+    Object.assign(this, { local, manifests, useNetwork, doh, cacheTtl });
     this.fetch = fetchImpl || ((...a) => globalThis.fetch(...a));
+    this.cache = new Map(); // keys and batch files are reused for cacheTtl seconds: fewer fetches, less scan tracking
+  }
+  async cached(key, fn) {
+    const hit = this.cache.get(key);
+    const now = Date.now() / 1000;
+    if (hit && now - hit.t < this.cacheTtl) return hit.v;
+    const v = await fn();
+    if (v !== LOOKUP_FAILED && v !== undefined && v !== null) {
+      if (this.cache.size > 512) this.cache.clear();
+      this.cache.set(key, { t: now, v });
+    }
+    return v;
   }
   candidates(host) {
     const l = host.split('.');
@@ -163,7 +184,7 @@ export class Resolver {
     }
     if (!this.useNetwork) return null;
     for (const dom of this.candidates(host)) {
-      const k = await this.dns(dom, sel);
+      const k = await this.cached(`k|${sel}|${dom}`, () => this.dns(dom, sel));
       if (k === LOOKUP_FAILED) return k;
       if (k !== undefined) return k;
     }
@@ -195,7 +216,11 @@ export class Resolver {
   async json(url) {
     const r = await this.fetch(url, { headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error(String(r.status));
-    return r.json();
+    const len = Number(r.headers && r.headers.get ? r.headers.get('content-length') : 0);
+    if (len > MAX_JSON) throw new Error('too large');
+    const text = await r.text();
+    if (text.length > MAX_JSON) throw new Error('too large'); // a batch of 65,536 leaves is ~3 MB
+    return JSON.parse(text);
   }
   async wellKnown(host, sel) {
     try {
@@ -212,7 +237,9 @@ export class Resolver {
     const m = (this.manifests[domain] || {})[batch];
     if (m) return m;
     if (!this.useNetwork) return null;
-    try { return await this.json(`https://${domain}/.well-known/qrseal/batch/${batch}.json`); } catch { return null; }
+    return this.cached(`b|${domain}|${batch}`, async () => {
+      try { return await this.json(`https://${domain}/.well-known/qrseal/batch/${batch}.json`); } catch { return null; }
+    });
   }
 }
 
@@ -279,14 +306,14 @@ async function verifyQs2(seal, base, ki, resolver) {
   let leaves, root, sig;
   try {
     leaves = m.leaves.map(ub64u); root = ub64u(m.root); sig = ub64u(m.sig);
-    const ok = m.v === 'QRS2' && m.batch === seal.batch && m.selector === seal.selector && m.alg === 'ml-dsa-44'
+    const ok = m.v === 'QRS2' && m.batch === seal.batch && m.selector === seal.selector && m.alg === ki.alg
       && m.size === leaves.length && leaves.length <= MAX_BATCH && m.exp === seal.exp && leaves.every((x) => x.length === 32);
     if (!ok || seal.index >= leaves.length) return ['INVALID'];
   } catch { return ['INVALID', 'Batch manifest is malformed']; }
   const leaf = leafHash(leafData(seal.batch, seal.index, seal.salt, base, seal.label, seal.exp));
   if (!eq(leaf, leaves[seal.index]) || !eq(treeRoot(leaves), root)) return ['INVALID'];
   try {
-    return [ml_dsa44.verify(ki.publicKey, msgRoot(seal.batch, seal.selector, leaves.length, root, seal.exp), sig, MLDSA_CTX) ? 'OK' : 'INVALID'];
+    return [MLDSA[ki.alg].verify(ki.publicKey, msgRoot(seal.batch, seal.selector, leaves.length, root, seal.exp), sig, MLDSA_CTX) ? 'OK' : 'INVALID'];
   } catch { return ['INVALID']; }
 }
 
@@ -324,10 +351,42 @@ export async function verify(text, { resolver = new Resolver(), brands = {}, now
     if (st === 'INVALID') return result('INVALID', base, { host, signer: ki.domain, seal: seal.v, warnings: w });
     if (st === 'NO_KEY' || st === 'UNAVAILABLE') { last = result(st, base, { host, signer: ki.domain, seal: seal.v, warnings: w }); continue; }
     const expires = seal.exp !== '0' ? ub36(seal.exp) : null;
-    const extra = { host, signer: ki.domain, label: seal.label, expires, keySource: ki.source, seal: seal.v, postQuantum: seal.v === 'qs2', warnings: w };
+    const extra = { host, signer: ki.domain, label: seal.label, expires, keySource: ki.source, seal: seal.v, postQuantum: seal.v === 'qs2', warnings: seal.v === 'qs1' ? [...w, CLASSICAL_WARNING] : w };
     if (expires && now > expires) return result('EXPIRED', base, extra);
     const b = brands[ki.domain];
     return b ? result('VERIFIED', base, { ...extra, brand: b.name }) : result('SIGNED', base, extra);
   }
   return last;
+}
+
+// ---------------------------------------------------------------- signed brand registry
+/**
+ * Pinned brand-registry keys: key id -> "alg:base64url public key". Only a registry signed by one
+ * of these keys can turn a verdict green ("Verified: <brand>"). The private key never leaves
+ * Korbin's signing machine.
+ */
+export const REGISTRY_KEYS = {
+  'korbin-2026': 'ml-dsa-87:EYGgQzhQqWa_Z0GqRnkHbmDxh1r9RP5DzGO7JwQlzqCs7gOmy1O7YfEXbbvqc-jSLCJkGxLT4ASadirEU6WLrRJdOra4UZmgalqVzArP5jO-jJ34mKIK60JZkY6ozJy7fdXlPE4wbL_Hvthsti8W_OHdGWuuz8DVUYrnXqlV8AODdVN4zk3BmW7jcHW2tmo7oUi737-TisLqrB_SrCoajbOMwpCeFk4rg5H-MEsVfB9Fb4EfIqbTXpHIbGkNOiz43q1dfbox7YguGxoXvQmtyE8cuXOJhCWuZHCMssHc8tGj9h8YanpC0uC7IDNw30kMGVdsNHdGAa1lABg4gIXDs_FtZ4xUCRSa633RVAYnlI9x9A4xYyl86FXJNyJnxPNCDppCFewXrvx_i_GE1s1FWZnjb_hiJa_dEpYLefeC4yO-34s7lE0g__xmCifhg5NAES-h_yj-BxEvPHffz33YPC7F3L8goKqd18R7k2n2Zm74VYb4RxYN4w2Eyz2nmvb8sul3JFb2wj9ufegmSdj_KdMdkGQ8TnQg35aHxvLjW7lslnImT00cKv8xAUTruYWW3axRhCpzuQbDA_vT7NqxmRfLirIi5LSWnApppusfdSm5GYON2SqphRX_GAGPA4OkjOwj8vHWHbEwO655KmM-9ROcxC3aQqqLdyZ9MH-6oVxRldzMGdXierEQptGENBlfttf2nFGhogcJV9qTN2yAU-823ohNrXZk-T2ID-njmZrwsoethJf-AjdEQjVddG-L4FeO0NNM763BZX3uAv2FqRmesC-RYCP1veFfmel-Wp9C-gXrr28K8keKIk-x6SfpHt4LXIsYu0KI2y1fzrbBEccFXorI22HV9TqxNND-dGzCIy06WRgcF2-KlbTmayHFTfeS1ZrmOonvkHzMOtCA8tEBOnP2x_4907Cq9V0WC8tLgD1klB4LfF4nI2AohSoLfPzZi-6-17I0xb938TXzLUAB-Y2PlZRl7Ijkp8AZk2lflRIVkCsquy6F-mZz6hahQ0DqrUt3RZucAkzLzWf-25dszbFpUWMLI8IEWNEsfOZC23rGeZGNURlJ7S7XDBIGJ9rulmM-n9qc9l4MBcfBMSOntQsTydjfKO0b274fQnACYoWuonitt-IrY6_5lqaHjirk_MC4CpLHgB6fn9Te1x5dhOyiABGyMsrTS32TJfKZ2KvPahsn6N4151WwvG4MJYgq24TnKSrenyIbPZJDSoOaaL8lKaJp2YzJFqqo5xjfR7SdIU41BZhTZ7nH9vkSB5yfORMW0jKuCQegIfpIH48b5aHof9LATkaaEtOkN46jXZQ3hkI-FpFSfQ2DyVhPVmZmJC6C8-rorQF6xsIgr_rPM2Dav373ibKA4WQO2yf7DvUqORVZnD7uun-qeqNkj9eob6MKHr6RATprx-efRtvhV3TwYl7XXKPHmDHDjfWM_X8LPhoRI8zwgMzenJuRB2BPeWKH9vlskKeDV7WXWhRa1vY_YcX31CSZP2P9TkmioOavpJC1MY1ufBG4OTRiRMnuR4UeThzG9k34rvOkvZNxMgBHGmgkmBBytyQRTX2-SUru9ItHG1-sTWb0-3nLFkeJ7SoUW3Ro8H-eJsfmCmNHp3jfgSs8Q5tulJKfcQLecL96X7BMlv75yjjDbaGZf3RvHcig6JiLzccTUTmyvjEN3uQX1iO7DGE0g6xg9F9MgIkj-vwMrjKTGuj7OxzoxtIXSQ9wTfzhoK7Y5XKBj62SFy48tuR6MHy-Whvzv5asZDIuOUueqGeXY_qvIkJy7LITi0C1HmUszfUwISY9c7uVI2eZPGmW8bHuaZjjgOwBJa0q7b-kgA1op4GRfcbq0Em89dpD099jyTnMXC6G1vzCL5-erLfwwK3scgxQ_Jhqoj6P9Fszfcb1gpuBBnVd5iZckJ6yAnGevJ7SQq0t442zrahbnvn7HGkxpKWJHxuM8sG-vuWR40XFJDGehZHAqb0-3GNEk6bzR7WZJOaebjSgv1AvluLv5GAt2ZXaWkgC4jljOmD8kYdtr3l97drjBLmBcHvvJs4LqXtWkoXsX4dhZ_I4M1A0buuIobTBos2-3noQu9QSdsbc8-RiztvEK072_4Z2mSH4JR2322W9mKh4MUsFw7nZTBcY3D9N6NjkYZ2456QvCy90whjrU9U9pN8P6IrqGulKNyGBAJ5EcnBV-QNB8QDJxLx1HD7ALfwlRgrY85xl5x1jMqsbCI20xkr5ammdYhi9DEJSQ8h8mGh6lvXfMxzfken1f4LpFTejXvse3jWFe-W0iPalBHaikMYupqwfcDKAuPBXIz8zNm_GC_Xmi04ViQNHSXao4_9h8Zb7hBi3hJNUhLahyeKhUZiuKxZeJmj52NZFJMPMV2YqPEGaTfPKhIUF-ZYb4AVMiq4QDnQQLee04Dtr8TFhPQY_cC3YIOttFM7t1h85UjUpMU8w0r1IqH4fd9d5mmOf6r-Vpr0XFb_SZS0NC_2hgDRkVtHvC-YkGL0EKRa_eHQLL-QIkwfxdQClhMnNqbgfaX7Mr4uT3C08CTo6e83hxVUqpTM2ypODkP8Yi-WUnzET9txNT_3GVV7HVpA23KjtoYP5WVQAWksYlIsSHVRYbz0R8elbb9RNG_NFh8wmN9m94btlc5xau1EUGi9VVFz-ITlYzlMEZRt4y3F7gJid-Is9ehJxgoL85hO6fq0_RLLaqUdRD_FW_rbqmDYCtgvGFNF0d9O9TsMninNKCsxKhR4Gx61Gkf5zzSo2eo5K4gfiCO2LaXRMJfC2b-HCoDSWBGje89fRceRvenDFv0GuLvM695YoIZcYGWWPSXgnUBj0U1lTvp6EbbEZDgBhl7Q5R-_V41COEMpO0MOgzt4_DIjekcEkf3yC2ZmKGawDPvLAmsrCEVRS2amJvegE_Kwbh-zjRjofomIJ51490GCBG-DL88JHk5MIqFuV_ZsqlEysoevtWCRyuINDIOmu0QUIr9nty3D1ekXQeegsCsaRbY8DkaG-hvSPEuZqt_N97hmEfrMTjZbJm4EGEq7mVN7HRAdCwKSqzXyTC1dfIIPo0FoxfVbiPeljcXLRt2iREV7NXTf5x9U9qd2YFToHl3Il6eUpwZAWauO9dO8lr22g4QwAqpU08s4kcMX0lhoLy1pnyVc_sqEVFfG26vHTnd_Z1oxKlk1pMA-yZNv21L9xlilO7PJtZS33lTJe86MyW1H8Qvr6f7f_tB-W8lHNwZ4DMB9DWtbfigOk-Hwqk8XaAd5kiJgV8fL2Re5zhL_rPYzldGzjC96S4BjGlw0TgUL9DAgwwLK1C9RO7Ve3dA_5fSYMYchLQThwEHFSoKfAq5ApsRAZnsgGOrqOPxb7-Xe_DAtAU8cgRDGnJJ-GV2PrE7208rPFpxxgTrcI44amkDxpYvZapoiiQcMKR2asxIQdbv4r3156DQ_KR2w5ye_0',
+};
+const REGISTRY_CTX = new TextEncoder().encode('QRB1');
+
+/**
+ * The brands of a correctly signed, unexpired registry file. Throws otherwise; callers should
+ * then use no brands at all (every valid code shows as "Signed by <domain>", never green).
+ */
+export function verifyRegistry(doc, { now = Date.now() / 1000, keys = REGISTRY_KEYS } = {}) {
+  if (!doc || doc.v !== 'QRB1' || typeof doc.payload !== 'string') throw new Error('not a QR Seal brand registry');
+  const pinned = keys[doc.key];
+  if (!pinned || !pinned.includes(':')) throw new Error('registry signed by an unknown key');
+  const i = pinned.indexOf(':');
+  const impl = MLDSA[pinned.slice(0, i)];
+  if (!impl) throw new Error('registry key algorithm not supported');
+  let ok = false;
+  try { ok = impl.verify(ub64u(pinned.slice(i + 1)), new TextEncoder().encode(doc.payload), ub64u(doc.sig), REGISTRY_CTX); } catch { ok = false; }
+  if (!ok) throw new Error('registry signature does not verify');
+  const p = JSON.parse(doc.payload);
+  if (!((p.issued || 0) <= now + 300 && now <= (p.expires || 0))) throw new Error('registry is expired or not yet valid');
+  const b = p.brands;
+  if (!b || typeof b !== 'object' || !Object.values(b).every((v) => v && typeof v.name === 'string')) throw new Error('registry brands malformed');
+  return b;
 }

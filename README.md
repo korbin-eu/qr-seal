@@ -77,6 +77,7 @@ reads a code, shows the verdict and reads it aloud. Demo brands use the reserved
 ```bash
 pip install -e .
 qrseal keygen example.com                         # ML-DSA-44 key; prints the DNS record to publish
+qrseal keygen example.com --level 87              # or ML-DSA-87, the CNSA 2.0 level (same code size)
 qrseal make https://example.com/pay --domain example.com \
        --label "Parking payment" --days 365 -o code.png   # also writes the batch file to publish
 qrseal verify code.png                            # or a pasted link
@@ -99,7 +100,8 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.1.2**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 53 shared conformance
+**v1.2.0**: post-quantum `qs2` seals are the default (ML-DSA-44, -65 or -87), brands come from a
+signed registry, keys are looked up over DNS-over-HTTPS. Stable spec, Python and JavaScript reference implementations, 57 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -161,6 +163,11 @@ Domain verification is free and always will be: publishing the DNS key is the pr
 Brand verification (the green "Verified: <brand>" badge) is a paid service run by Korbin,
 covering a legal-entity check and a yearly re-check. Details will follow on
 [korbin.eu](https://korbin.eu).
+
+The brands live in a **signed registry**, [`site/brands.json`](site/brands.json), signed with an
+ML-DSA-87 key that never leaves Korbin's signing machine. Both verifiers have its public key built
+in, so a registry that is missing, edited, re-signed by anyone else or expired gives no green
+verdicts at all. Check it yourself: `qrseal registry check site/brands.json`.
 
 ## Security
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.0 — 2026-12-21
+
+Third security round, after the December 2026 NSA advisory on 256-bit elliptic curves.
+
+- **Keys are looked up over DNS-over-HTTPS by default (Python).** Plain DNS can be answered by
+  anyone on the scanner's network, so a hostile Wi-Fi network could have served its own key and
+  made a forged code verify. There is no fallback from DoH to plain DNS. `--system-dns` opts in to
+  the system resolver for trusted networks. (Browsers and the JavaScript verifier already used DoH.)
+- **ML-DSA-65 and ML-DSA-87.** `qs2` now accepts all three FIPS 204 parameter sets; ML-DSA-87 is
+  the level the NSA's CNSA 2.0 targets. Printed codes are the same size at every level (the
+  signature lives only in the batch file). `qrseal keygen --level 87`. A batch file whose `alg`
+  differs from the key record's `k` is rejected.
+- **Classical-seal warning.** A code that passes on an Ed25519 (`qs1`) seal alone now carries the
+  warning "Classical seal (Ed25519): ask the issuer to move to a post-quantum seal".
+- **Signed brand registry (`QRB1`).** The list behind green verdicts is now signed with an
+  ML-DSA-87 key that stays on Korbin's signing machine; both verifiers pin its public key. A
+  missing, edited, re-signed or expired registry means no green verdicts. New:
+  `qrseal registry sign|check`, `verifyRegistry()` in JavaScript, `test-vectors/registry-v1.json`.
+- **Less scan tracking.** Both verifiers cache keys and batch files for an hour. The spec now says
+  plainly that a batch of one reveals each scan to the issuer and recommends larger batches.
+- **4 MB limit on batch files in JavaScript**, the same as Python.
+- **Supply chain.** GitHub Actions are pinned to commit SHAs, workflows have least-privilege
+  permissions, and Dependabot watches Actions, npm and pip. CodeQL code scanning is on, and `main`
+  can no longer be force-pushed or deleted.
+- Spec 1.2.0: transport rule (authenticated DNS, no plain-DNS fallback), batch privacy, ML-DSA
+  levels, registry format, clock note. Conformance vectors 53 → 57; registry vectors 7; DNS tests 8.
+
 ## 1.1.2 — 2026-12-21
 
 - The Python verifier now retries a failed DNS lookup over DNS-over-HTTPS before reporting

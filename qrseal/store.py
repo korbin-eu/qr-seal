@@ -31,9 +31,9 @@ def _key_path(domain: str, selector: str) -> Path:
     return _p("keys") / f"{domain}__{selector}.pem"
 
 
-def keygen(domain: str, selector: str, pq: bool = False):
+def keygen(domain: str, selector: str, pq: bool = False, alg: str = "ml-dsa-44"):
     path = _key_path(domain, selector)
-    key = new_pq_key() if pq else new_key()
+    key = new_pq_key(alg) if pq else new_key()
     kd = _p("keys")
     kd.mkdir(exist_ok=True)
     pem = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption())

@@ -16,8 +16,10 @@ const fetchImpl = async (url) => {
     const txt = dnsAnswers[name];
     return { ok: true, json: async () => (txt ? { Status: 0, Answer: [{ name, type: 16, data: chunk(txt) }] } : { Status: 3 }) };
   }
-  if (u.pathname === '/.well-known/qrseal/batch/vec-2027.json')
-    return { ok: true, json: async () => doc.manifests['voltway.example']['vec-2027'] };
+  if (u.pathname === '/.well-known/qrseal/batch/vec-2027.json') {
+    const body = JSON.stringify(doc.manifests['voltway.example']['vec-2027']);
+    return { ok: true, headers: new Map(), text: async () => body, json: async () => JSON.parse(body) };
+  }
   return { ok: false, status: 404, json: async () => ({}) };
 };
 const resolver = new Resolver({ fetchImpl });
@@ -45,5 +47,20 @@ const servfail = new Resolver({ fetchImpl: async (url) => {
 } });
 const r3 = await verify(genuine, { resolver: servfail, brands: doc.brands, now: doc.now });
 if (r3.status !== 'UNAVAILABLE' || wellKnownHit) { fails++; console.log('FAIL servfail', r3.status, wellKnownHit); }
-console.log(`dns: ${6 - fails}/6 passed`);
+// Batch files over 4 MB are refused; keys and batch files are cached between checks.
+const pqCode = doc.cases.find((c) => c.name === 'qs2 genuine').input;
+let fetches = 0;
+const big = new Resolver({ fetchImpl: async (url) => {
+  const name = new URL(url).searchParams.get('name');
+  if (name) { const txt = dnsAnswers[name]; return { ok: true, json: async () => (txt ? { Status: 0, Answer: [{ name, type: 16, data: chunk(txt) }] } : { Status: 3 }) }; }
+  return { ok: true, headers: new Map([['content-length', '9000000']]), text: async () => 'x'.repeat(10) };
+} });
+const r4 = await verify(pqCode, { resolver: big, brands: doc.brands, now: doc.now });
+if (r4.status !== 'UNAVAILABLE') { fails++; console.log('FAIL big manifest', r4.status); }
+const counting = new Resolver({ fetchImpl: async (url) => { fetches++; return fetchImpl(url); } });
+await verify(pqCode, { resolver: counting, brands: doc.brands, now: doc.now });
+const first = fetches;
+const r5 = await verify(pqCode, { resolver: counting, brands: doc.brands, now: doc.now });
+if (r5.status !== 'VERIFIED' || fetches !== first) { fails++; console.log('FAIL cache', r5.status, first, fetches); }
+console.log(`dns: ${8 - fails}/8 passed`);
 if (fails) process.exit(1);

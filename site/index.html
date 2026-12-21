@@ -87,7 +87,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <main class="w">
 <div class="hero">
  <div>
-  <div class="mono">Open standard · <span class="acc">v1.1.2</span> · MIT</div>
+  <div class="mono">Open standard · <span class="acc">v1.2.0</span> · MIT</div>
   <h1>QR Seal</h1>
   <p class="lead">Verifiable QR codes that still work in every camera app. See who made a code before you open it.</p>
   <div class="ctas"><button class="btn gold" data-scan>Scan a code</button><a class="btn ghost" href="https://github.com/korbin-eu/qr-seal">View on GitHub</a></div>
@@ -148,7 +148,7 @@ qrseal batch urls.csv --domain example.com --id launch -o out/</pre>
 
 <section><div class="w two">
  <div><div class="mono">For scanner apps</div><h2>Add verification in one call.</h2>
-  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 53 conformance vectors, and a differential fuzzer checks they agree on every push. Built on the open-source noble cryptography libraries.</p></div>
+  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 57 conformance vectors, and a differential fuzzer checks they agree on every push. Built on the open-source noble cryptography libraries.</p></div>
  <pre><b>npm install qrseal</b>
 
 import { verify } from 'qrseal';
@@ -185,10 +185,14 @@ function card(r,open){const t=TONE[r.status]||"neutral",icon={ok:"✓",warn:"!",
  for(const w of r.warnings)h+=`<div class="m" style="color:var(--warn)">⚠ ${esc(w)}</div>`;
  if(open&&r.url&&r.status!=="NOT_A_URL")h+=`<a class="btn ${r.safeToOpen?"gold":"ghost"}" style="margin-top:10px;padding:9px 16px" href="${esc(r.url)}" rel="noopener noreferrer">${r.safeToOpen?"Open":"Open anyway"}</a>`;
  return h+"</div></div>"}
-const check=t=>QRSeal.verify(t,{resolver,brands:demo.brands});
+// Brands come only from the signed registry (brands.json): a missing, tampered or expired file means
+// no green verdicts at all, never a fake one.
+let brands={};
+const check=t=>QRSeal.verify(t,{resolver,brands});
 async function decodeFile(f){const img=await createImageBitmap(f),c=document.getElementById("c");c.width=img.width;c.height=img.height;
  const x=c.getContext("2d");x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height);const q=jsQR(d.data,c.width,c.height);return q&&q.data}
-fetch("demo.json").then(r=>r.json()).then(async d=>{demo=d;resolver=new QRSeal.Resolver({local:d.trust,manifests:d.manifests});
+fetch("demo.json").then(r=>r.json()).then(async d=>{demo=d;
+ try{brands=QRSeal.verifyRegistry(await (await fetch("brands.json",{cache:"no-cache"})).json())}catch(e){brands={};console.warn("Brand registry rejected:",e.message)}resolver=new QRSeal.Resolver({local:d.trust,manifests:d.manifests});
  const el=document.getElementById("demos");
  for(const c of d.codes){const r=await check(c.text);el.insertAdjacentHTML("beforeend",`<div class="card"><h3 style="font-size:16px;margin:0 0 6px">${esc(c.title)}</h3><img src="codes/${c.slug}.png" alt="QR code: ${esc(c.title)}">${card(r)}</div>`)}});
 document.getElementById("check").onclick=async()=>{document.getElementById("out").innerHTML=card(await check(document.getElementById("paste").value),true)};
