@@ -53,7 +53,7 @@ def _fake(name, rtype, lifetime=None):
         return [_Rec(f"v=QRS1; k=ed25519; p={public_b64(k)}")]
     raise _dr.NXDOMAIN()
 _orig, _dr.resolve = _dr.resolve, _fake
-RD = Resolver(use_network=True); RD._well_known = lambda h, s: None
+RD = Resolver(use_network=True, doh=""); RD._well_known = lambda h, s: None
 check("key found via DNS TXT", verify(s, RD, B).key_source, "dns")
 _dr.resolve = lambda n, t, lifetime=None: [_Rec("v=QRS1; k=ed25519; p=")] if n.startswith("qr1._qrseal.") else (_ for _ in ()).throw(_dr.NXDOMAIN())
 check("revoked via empty p= in DNS", verify(s, RD, B).status, "NO_KEY")
@@ -63,5 +63,24 @@ def _timeout(n, t, lifetime=None): raise _dr.LifetimeTimeout(timeout=1.0, errors
 _dr.resolve = _timeout
 RD._well_known = lambda h, s_: (_ for _ in ()).throw(AssertionError("must not fall back to .well-known after a DNS error"))
 check("DNS timeout gives UNAVAILABLE, no fallback", verify(s, RD, B).status, "UNAVAILABLE")
+# a resolver that drops big answers: the same name is asked again over DNS-over-HTTPS
+import urllib.request as _ur, json as _json
+class _Resp:
+    def __init__(self, d): self.d = _json.dumps(d).encode()
+    def read(self, n=-1): return self.d
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+def _fake_doh(req, timeout=None, context=None):
+    name = req.full_url.split("name=")[1].split("&")[0]
+    if name == "qr1._qrseal.voltway.example":
+        rec = f"v=QRS1; k=ed25519; p={public_b64(k)}"
+        return _Resp({"Status": 0, "Answer": [{"type": 16, "data": " ".join(f'"{rec[i:i+255]}"' for i in range(0, len(rec), 255))}]})
+    return _Resp({"Status": 3})
+_orig_open, _ur.urlopen = _ur.urlopen, _fake_doh
+RH = Resolver(use_network=True); RH._well_known = RD._well_known
+check("system DNS times out, DoH answers", verify(s, RH, B).key_source, "dns")
+_ur.urlopen = lambda req, timeout=None, context=None: _Resp({"Status": 2})
+check("system DNS and DoH both fail: UNAVAILABLE", verify(s, RH, B).status, "UNAVAILABLE")
+_ur.urlopen = _orig_open
 _dr.resolve = _orig
 print("dns tests passed")

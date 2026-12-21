@@ -32,9 +32,13 @@ publishes in DNS, and shows who made the code *before* anything opens:
 
 ### A real sealed code
 
-This code points to korbin.eu and is signed with the key published at `qr1._qrseal.korbin.eu`. Scan it with any camera app and it opens normally; scan it with the [live verifier](https://korbin-eu.github.io/qr-seal/) and it checks out against real DNS.
+This code points to korbin.eu and carries a post-quantum `qs2` seal. The ML-DSA-44 key is
+published at `pq1._qrseal.korbin.eu`, and the signed batch file at
+[korbin.eu/.well-known/qrseal/batch/c-5ebc39bdde54658c07a7.json](https://korbin.eu/.well-known/qrseal/batch/c-5ebc39bdde54658c07a7.json).
+Scan it with any camera app and it opens normally; scan it with the
+[live verifier](https://korbin-eu.github.io/qr-seal/) and it checks out against real DNS.
 
-<img src="assets/korbin-real-seal.png" width="220" alt="QR Seal code for korbin.eu, signed by korbin.eu">
+<img src="assets/korbin-real-seal.png" width="220" alt="QR Seal code for korbin.eu with a post-quantum seal, signed by korbin.eu">
 
 
 ## How it works
@@ -95,7 +99,7 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 
 ## Status
 
-**v1.1.1**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 53 shared conformance
+**v1.1.2**: post-quantum `qs2` seals are the default. Stable spec, Python and JavaScript reference implementations, 53 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 

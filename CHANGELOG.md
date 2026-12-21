@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 — 2026-12-21
+
+- The Python verifier now retries a failed DNS lookup over DNS-over-HTTPS before reporting
+  `UNAVAILABLE`. Some resolvers (Tailscale's MagicDNS, for example) drop answers as large as an
+  ML-DSA-44 key, about 1.8 kB, so post-quantum keys could not be found from such networks. The retry
+  asks the same name only: there is still no fallback to parent domains or `.well-known`.
+- The real sample code in the README is now post-quantum (`qs2` with korbin.eu's ML-DSA-44 key,
+  batch file published at korbin.eu).
+
 ## 1.1.1 — 2026-12-21
 
 - **Fixed: batch ids for single codes could collide.** 1.1.0 built them from the time plus 16

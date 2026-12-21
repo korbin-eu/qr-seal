@@ -306,6 +306,7 @@ class Resolver:
     manifests: dict = field(default_factory=dict)
     use_network: bool = True
     timeout: float = 3.0
+    doh: str = "https://cloudflare-dns.com/dns-query"  # fallback transport; "" to disable
 
     def candidates(self, host: str):
         labels = host.split(".")
@@ -331,19 +332,46 @@ class Resolver:
                 return k or None
         return self._well_known(host, sel)
 
-    def _dns(self, dom: str, sel: str):
-        """KeyInfo; b"" for revoked or ambiguous; None for no record; LOOKUP_FAILED on a DNS error."""
+    def _txt(self, name: str):
+        """TXT strings for a name: a list (empty if the name has none), or LOOKUP_FAILED.
+
+        Tries the system resolver first. If that fails in transport (timeout, SERVFAIL, a resolver
+        that drops large answers, such as a ~1.8 kB ML-DSA key), it asks the same question over
+        DNS-over-HTTPS. It never moves on to another name: that stays the caller's decision.
+        """
         try:
             import dns.resolver
-            ans = dns.resolver.resolve(f"{sel}._qrseal.{dom}", "TXT", lifetime=self.timeout)
+            ans = dns.resolver.resolve(name, "TXT", lifetime=self.timeout)
+            return [b"".join(r.strings).decode(errors="replace") for r in ans]
         except Exception as e:
-            names = {c.__name__ for c in type(e).__mro__}
-            return None if names & {"NXDOMAIN", "NoAnswer"} else LOOKUP_FAILED
-        recs = []
-        for r in ans:
-            f = _txt_fields(b"".join(r.strings).decode(errors="replace"))
-            if f.get("v") == "QRS1":
-                recs.append(f)
+            if {c.__name__ for c in type(e).__mro__} & {"NXDOMAIN", "NoAnswer"}:
+                return []
+        if not self.doh:
+            return LOOKUP_FAILED
+        try:
+            req = urllib.request.Request(f"{self.doh}?name={urllib.parse.quote(name)}&type=TXT",
+                                         headers={"Accept": "application/dns-json", "User-Agent": "qrseal"})
+            with urllib.request.urlopen(req, timeout=self.timeout, context=ssl.create_default_context()) as r:
+                j = json.loads(r.read(1_000_000))
+        except Exception:
+            return LOOKUP_FAILED
+        if j.get("Status") == 3:
+            return []
+        if j.get("Status") != 0:
+            return LOOKUP_FAILED
+        out = []
+        for a in j.get("Answer") or []:
+            if a.get("type") == 16:
+                parts = re.findall(r'"((?:[^"\\]|\\.)*)"', a.get("data", "")) or [a.get("data", "")]
+                out.append("".join(parts))
+        return out
+
+    def _dns(self, dom: str, sel: str):
+        """KeyInfo; b"" for revoked or ambiguous; None for no record; LOOKUP_FAILED on a DNS error."""
+        txts = self._txt(f"{sel}._qrseal.{dom}")
+        if txts is LOOKUP_FAILED:
+            return LOOKUP_FAILED
+        recs = [f for f in (_txt_fields(t) for t in txts) if f.get("v") == "QRS1"]
         if not recs:
             return None
         if len(recs) > 1 or not recs[0].get("p"):
