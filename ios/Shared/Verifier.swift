@@ -34,6 +34,8 @@ final class Verifier: NSObject {
       return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: new Map(), text: async () => r.body, json: async () => JSON.parse(r.body) };
     };
     var korbinResolver = new QRSeal.Resolver({ fetchImpl: korbinNet });
+    // Scanned text crosses over as UTF-16 hex: WebKit drops a leading byte-order mark from plain strings.
+    var korbinText = (hex) => (hex.match(/.{4}/g) || []).map((h) => String.fromCharCode(parseInt(h, 16))).join('');
     async function korbinLoadRegistry(url) {
       // Only a signed, unexpired registry can turn an answer green. Without one: no brands at all.
       try { korbinBrands = QRSeal.verifyRegistry(await (await korbinNet(url)).json()); korbinRegistryOK = true; }
@@ -58,6 +60,8 @@ final class Verifier: NSObject {
         webView.loadHTMLString("<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'\"><title>-</title>", baseURL: nil)
     }
 
+    private static func hex(_ text: String) -> String { text.utf16.map { String(format: "%04x", $0) }.joined() }
+
     private func waitUntilReady() async {
         if ready { return }
         await withCheckedContinuation { waiting.append($0) }
@@ -67,8 +71,8 @@ final class Verifier: NSObject {
     func check(_ text: String) async -> Verdict? {
         await run("""
         if (!korbinRegistryOK) await korbinLoadRegistry(registry);
-        return JSON.stringify(await QRSeal.verify(text, { resolver: korbinResolver, brands: korbinBrands }));
-        """, ["text": text, "registry": Self.registryURL.absoluteString])
+        return JSON.stringify(await QRSeal.verify(korbinText(text), { resolver: korbinResolver, brands: korbinBrands }));
+        """, ["text": Self.hex(text), "registry": Self.registryURL.absoluteString])
     }
 
     /// Check against fixed keys, batches, brands and time: used by the shared conformance vectors.
@@ -76,8 +80,8 @@ final class Verifier: NSObject {
         await run("""
         if (typeof korbinDoc === 'undefined') globalThis.korbinDoc = JSON.parse(doc);
         const resolver = new QRSeal.Resolver({ local: korbinDoc.trust, manifests: korbinDoc.manifests, useNetwork: false });
-        return JSON.stringify(await QRSeal.verify(text, { resolver, brands: korbinDoc.brands, now: korbinDoc.now }));
-        """, ["text": text, "doc": vectorsJSON])
+        return JSON.stringify(await QRSeal.verify(korbinText(text), { resolver, brands: korbinDoc.brands, now: korbinDoc.now }));
+        """, ["text": Self.hex(text), "doc": vectorsJSON])
     }
 
     /// Runs verifier JavaScript that returns a string.
