@@ -20,6 +20,7 @@ jobs:
       - run: python tests/test_defaults.py
       - run: python tests/test_registry.py
       - run: python tests/test_registry_log.py
+      - run: python tests/test_brandcheck.py
   registry-audit:
     # The signed brand registry the site serves must be exactly what the public log says.
     runs-on: ubuntu-latest

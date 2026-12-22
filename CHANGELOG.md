@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Brand check tool only; the seal format, verifiers and registry are unchanged.
+
+- **Trade mark search.** `tools/brandcheck.py --euipo FILE` searches EU and national trade marks through
+  EUIPO's TMview API: does this company own the brand, or does somebody else?
+- **A trade name is no longer proof on its own.** Companies pick their KBO trade names themselves, so a
+  matching trade name is green only when the trade mark search finds no other owner.
+- Trade names registered on a Belgian establishment unit are read too.
+
 ## 1.3.1 — 2026-12-22
 
 From GitHub code scanning (CodeQL), triaged by hand.

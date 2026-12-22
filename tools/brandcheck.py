@@ -25,10 +25,12 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -318,20 +320,145 @@ def check_lookalike(d: Dossier, log_path: Path | None):
     d.add(GREEN, "lookalike", "No look-alike of an already listed brand.")
 
 
-def check_brand_name(d: Dossier, legal_names):
-    legal_names = [n for n in legal_names if n]
-    if not legal_names:
+# --- trade marks (EUIPO TMview Search API) -----------------------------------------------------
+TM_HOSTS = {"production": ("auth", "api"), "sandbox": ("auth-sandbox", "api-sandbox")}
+TM_DEAD = re.compile(r"refus|withdraw|surrender|expir|cancel|invalid|revok|ended|removed|ceased", re.I)
+TM_LIVE = re.compile(r"^registered$|registration published|^registration", re.I)
+
+
+def tm_credentials(path: str | None):
+    """(environment, id, secret) from an env file, or None. The file must not be readable by others."""
+    if not path or not Path(path).is_file():
+        return None
+    if Path(path).stat().st_mode & 0o077:
+        raise PermissionError(f"{path} is readable by other users: chmod 600 it")
+    kv = dict(l.strip().split("=", 1) for l in Path(path).read_text().splitlines() if "=" in l and not l.startswith("#"))
+    for env in ("production", "sandbox"):
+        pre = "EUIPO" if env == "production" else "EUIPO_SANDBOX"
+        if kv.get(pre + "_ID") and kv.get(pre + "_SECRET"):
+            return env, kv[pre + "_ID"], kv[pre + "_SECRET"]
+    return None
+
+
+def tm_open(req, tries: int = 6):
+    """EUIPO allows few calls a minute, and a new key takes a while to reach all their servers: wait and retry."""
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read(5_000_000))
+        except urllib.error.HTTPError as e:
+            if n == tries - 1 or e.code not in (401, 429, 502, 503):
+                raise
+            wait = e.headers.get("Retry-After") or ""
+            time.sleep(min(int(wait), 65) if wait.isdigit() else (20 if e.code == 429 else 3))
+
+
+def tm_search(creds, brand: str):
+    """Every EU / national mark whose words are exactly this brand (case does not matter to us)."""
+    env, cid, secret = creds
+    auth, api = TM_HOSTS[env]
+    form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid,
+                                   "client_secret": secret, "scope": "uid"}).encode()
+    req = urllib.request.Request(f"https://{auth}.euipo.europa.eu/oidc/accessToken", data=form,
+                                 headers={"User-Agent": UA, "Accept": "application/json"})
+    token = tm_open(req)["access_token"]
+    safe = brand.replace("\\", "\\\\").replace('"', '\\"').replace("*", "").replace("?", "")
+    out, page, pages = [], 0, 1
+    while page < pages and page < 4:
+        q = urllib.parse.urlencode({"query": f'wordMarkSpecification.verbalElement=="{safe}"', "size": 50, "page": page})
+        req = urllib.request.Request(f"https://{api}.euipo.europa.eu/tmview-search/trademarks?{q}", headers={
+            "Authorization": f"Bearer {token}", "X-IBM-Client-Id": cid, "User-Agent": UA, "Accept": "application/json"})
+        j = tm_open(req)
+        out += j.get("trademarks") or []
+        pages = int(j.get("totalPages") or 1); page += 1
+    want = " ".join(words(brand))
+    return [t for t in out if " ".join(words((t.get("wordMarkSpecification") or {}).get("verbalElement") or "")) == want], pages > 4
+
+
+def owner_matches(applicant: str, names) -> bool:
+    """Same company, whatever the word order or dots ('Jansen, Piet' = 'Piet Jansen', 'N.V.' = 'NV').
+    Two different legal forms are two different companies; a form missing on one side is fine."""
+    def split(s):
+        s = re.sub(r"\b(\w)\.(?=\w\b)", r"\1", s)  # N.V. -> NV.
+        every = sorted(re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()))
+        core = sorted(words(s))
+        form = list(every)
+        for w in core:
+            form.remove(w)
+        return core, form
+    core, form = split(applicant)
+    for n in names:
+        c, f = split(n or "")
+        if core and core == c and (form == f or not form or not f):
+            return True
+    return False
+
+
+def check_trademark(d: Dossier, names, creds):
+    """Does this company own the brand as a trade mark, or does someone else?"""
+    if not creds:
+        return None
+    env = creds[0]
+    note = " (EUIPO test data: proves the check works, not the trade mark)" if env == "sandbox" else ""
+    try:
+        marks, more = tm_search(creds, d.brand)
+    except urllib.error.HTTPError as e:
+        d.add(AMBER, "trademark", f"The trade mark register refused the search (HTTP {e.code}): check by hand."); return None
+    except Exception as e:
+        d.add(AMBER, "trademark", f"The trade mark register did not answer ({type(e).__name__}): check by hand."); return None
+    own, others = [], []
+    for t in marks:
+        status = str(t.get("status") or "")
+        if TM_DEAD.search(status):
+            continue
+        owners = [str(a.get("name") or "") for a in t.get("applicants") or [] if isinstance(a, dict)]
+        row = {"office": t.get("registrationOffice"), "number": t.get("applicationNumber"), "status": status,
+               "owners": owners, "registered": bool(TM_LIVE.search(status)), "classes": t.get("niceClasses")}
+        (own if any(owner_matches(o, names) for o in owners) else others).append(row)
+    d.facts["trademark"] = {"environment": env, "own": own, "others": others[:20], "others_total": len(others), "truncated": more}
+    show = lambda r: f"{r['office']} {r['number']} ({r['status'].lower()}, {', '.join(r['owners'][:2]) or 'owner not shown'})"
+    if env == "sandbox":
+        d.add(INFO, "trademark", f"{len(own)} mark(s) of this company, {len(others)} of others{note}."); return None
+    if any(r["registered"] for r in own):
+        r = next(r for r in own if r["registered"])
+        d.add(GREEN if not others else AMBER, "trademark", f"This company owns the trade mark: {show(r)}."
+              + (f" {len(others)} live mark(s) with the same name belong to others, e.g. {show(others[0])}: check the classes." if others else ""))
+        return True
+    if others:
+        d.add(AMBER, "trademark", f"{len(others)} live mark(s) with this exact name belong to others, e.g. {show(others[0])}. "
+                                  "Ask for a licence or proof before signing.")
+        return False
+    if more:
+        d.add(AMBER, "trademark", "Too many marks with this name to read them all: check by hand.")
+        return None
+    pending = f" It has applied for one: {show(own[0])}." if own else ""
+    d.add(INFO, "trademark", f"No live EU or national mark with this exact name belongs to anyone else.{pending}")
+    return None
+
+
+def check_brand_name(d: Dossier, legal, trade=(), owns_mark=None):
+    """legal: names from a register that somebody checked. trade: KBO trade names, which a company picks itself."""
+    legal, trade = [n for n in legal if n], [n for n in trade if n]
+    q = urllib.parse.quote(d.brand)
+    link = f"https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch={q}"
+    tm = d.facts.get("trademark") or {}
+    clear = tm.get("environment") == "production" and not tm.get("others_total") and not tm.get("truncated")
+    if any(names_match(d.brand, n) for n in legal):
+        d.add(GREEN, "name", f"Brand {d.brand!r} matches the legal name ({legal[0]}).")
+    elif owns_mark:
+        d.add(GREEN, "name", f"Brand {d.brand!r} is a registered trade mark of this company.")
+    elif any(names_match(d.brand, n) for n in trade):
+        d.add(GREEN if clear else AMBER, "name", f"Brand {d.brand!r} is a registered trade name of this company. "
+              + ("Nobody else holds a live mark with this exact name." if clear else
+                 f"Companies choose trade names themselves, so check that nobody else owns the mark: {link}"))
+    elif not legal:
         d.add(AMBER, "name", "No official company name found to compare the brand with.")
-    elif any(names_match(d.brand, n) for n in legal_names):
-        d.add(GREEN, "name", f"Brand {d.brand!r} matches the legal name ({legal_names[0]}).")
     else:
-        q = urllib.parse.quote(d.brand)
-        d.add(AMBER, "name", f"Brand {d.brand!r} differs from the legal name ({legal_names[0]}). It must be a trademark this company owns: "
-                             f"check https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch={q}")
+        d.add(AMBER, "name", f"Brand {d.brand!r} differs from the legal name ({legal[0]}). It must be a trademark this company owns: check {link}")
 
 
 # ---------------------------------------------------------------- run
-def run(domain, brand, vat=None, lei=None, selectors=("pq1", "qr1"), log_path=None):
+def run(domain, brand, vat=None, lei=None, selectors=("pq1", "qr1"), log_path=None, euipo=None):
     domain = domain.lower().strip()
     if not HOST_RE.match(domain):
         raise SystemExit(f"{domain!r} is not a plain domain name")
@@ -345,10 +472,11 @@ def run(domain, brand, vat=None, lei=None, selectors=("pq1", "qr1"), log_path=No
     cc, num = split_vat(vat) if vat else (None, None)
     gleif = check_gleif(d, lei, cc, num)
     kbo = check_kbo(d, num) if cc == "BE" and num else None
-    names = [x["name"] for x in (vies, gleif) if x and x.get("name")]
-    if kbo:
-        names += kbo.get("commercial", []) + ([kbo["name"]] if kbo.get("name") else [])
-    check_brand_name(d, names)
+    legal = [x["name"] for x in (vies, gleif, kbo) if x and x.get("name")]
+    trade = kbo.get("commercial", []) if kbo else []
+    owns = check_trademark(d, legal, tm_credentials(euipo))
+    check_brand_name(d, legal, trade, owns)
+    names = legal + trade
     numbers = [f"{cc}{num}", num] + ([gleif["lei"]] if gleif else []) if num else ([gleif["lei"]] if gleif else [])
     check_site(d, names, numbers)
     check_lookalike(d, log_path)
@@ -407,13 +535,14 @@ def main(argv=None):
     ap.add_argument("--selector", action="append", help="QR Seal key selector(s) to look for (default pq1, qr1)")
     ap.add_argument("--log", default=str(Path(__file__).resolve().parents[1] / "registry" / "log.jsonl"))
     ap.add_argument("--out", help="folder for the dossier (.md + .json)")
+    ap.add_argument("--euipo", metavar="FILE", help="EUIPO API credentials (EUIPO_ID / EUIPO_SECRET, or EUIPO_SANDBOX_ID / _SECRET), chmod 600")
     ap.add_argument("--recheck", metavar="LOG", help="re-check every listed brand in this log")
     a = ap.parse_args(argv)
     if a.recheck:
         return recheck(Path(a.recheck))
     if not a.domain or not a.brand:
         ap.error("domain and --brand are required")
-    d = run(a.domain, a.brand, a.vat, a.lei, a.selector or ("pq1", "qr1"), Path(a.log))
+    d = run(a.domain, a.brand, a.vat, a.lei, a.selector or ("pq1", "qr1"), Path(a.log), a.euipo)
     entity = (split_vat(a.vat)[0] + split_vat(a.vat)[1]) if a.vat and split_vat(a.vat)[0] else (f"LEI:{a.lei.upper()}" if a.lei else None)
     md = render(d, entity)
     print(md)
