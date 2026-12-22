@@ -89,15 +89,15 @@ python -m qrseal.server --port 8878               # demo studio at / and phone s
 JavaScript (browsers and Node 18+):
 
 ```js
-// npm install https://github.com/korbin-eu/qr-seal/releases/download/v1.3.2/qrseal-1.3.2.tgz
+// npm install qrseal
 import { verify } from 'qrseal';
 const r = await verify(scannedText);
 if (r.status === 'VERIFIED') show(`✓ ${r.brand}`);
 else if (!r.safeToOpen) warn(r.headline);
 ```
 
-QR Seal is not on PyPI or npm yet, so install it from here and not from a package that happens to
-share the name.
+The JavaScript package on npm is ours (`qrseal`, published by `korbin-eu`). The Python package isn't on
+PyPI yet, so install that one from GitHub as shown.
 
 Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 (private keys are `chmod 600`). Never put signing keys on a public web server.

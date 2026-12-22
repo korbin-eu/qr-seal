@@ -3,10 +3,8 @@
 Verify [QR Seal](https://github.com/korbin-eu/qr-seal) codes in browsers and Node 18+.
 QR Seal is an open standard by [Korbin](https://korbin.eu): verifiable QR codes that still work in every camera app.
 
-Not on npm yet (the name `qrseal` there is not ours until this line says so). Install the release file:
-
 ```bash
-npm install https://github.com/korbin-eu/qr-seal/releases/download/v1.3.2/qrseal-1.3.2.tgz
+npm install qrseal
 ```
 
 ```js
