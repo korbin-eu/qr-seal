@@ -26,9 +26,11 @@ jobs:
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
       - name: Tests
-        run: set -o pipefail; xcodebuild test -project KorbinSeal.xcodeproj -scheme KorbinSeal -destination "id=$SIM" -derivedDataPath build 2>&1 | tee build.log | grep -E "KORBIN|error:|warning: .*swift|Test (Case|Suite)|TEST|failed" 
+        run: |
+          set -o pipefail; xcodebuild test -project KorbinSeal.xcodeproj -scheme KorbinSeal -destination "id=$SIM" -derivedDataPath build 2>&1 | tee build.log | grep -E "KORBIN|error:|warning: .*swift|Test (Case|Suite)|TEST|failed"
       - name: Build the App Clip
-        run: set -o pipefail; xcodebuild build -project KorbinSeal.xcodeproj -scheme KorbinSealClip -destination "id=$SIM" -derivedDataPath build 2>&1 | grep -E "error:|BUILD"
+        run: |
+          set -o pipefail; xcodebuild build -project KorbinSeal.xcodeproj -scheme KorbinSealClip -destination "id=$SIM" -derivedDataPath build 2>&1 | grep -E "error:|BUILD"
       - name: Open the App Clip with real links
         run: |
           mkdir -p shots
