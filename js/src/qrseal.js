@@ -79,7 +79,8 @@ export function canonical(url) {
 }
 
 export const MAX_LABEL = 64;
-const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+// The last label (the TLD) must contain a letter, so an IP address is never a host a verifier fetches from.
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.(?=[a-z0-9-]*[a-z])[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 /** Labels are short plain text: no control, format (bidi) or line-separator characters. */
 function checkLabel(label) {
   if ([...label].length > MAX_LABEL || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(label)) throw new Error('label not allowed');
@@ -317,9 +318,18 @@ async function verifyQs2(seal, base, ki, resolver) {
   } catch { return ['INVALID']; }
 }
 
+/** Trim ASCII whitespace only, in linear time (a regex for the end can be quadratic on long runs). */
+function asciiTrim(s) {
+  const ws = (c) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+  let a = 0, b = s.length;
+  while (a < b && ws(s.charCodeAt(a))) a++;
+  while (b > a && ws(s.charCodeAt(b - 1))) b--;
+  return s.slice(a, b);
+}
+
 /** Verify scanned text. Returns { status, url, signer, brand, label, seal, postQuantum, warnings, headline, spoken, safeToOpen }. */
 export async function verify(text, { resolver = new Resolver(), brands = {}, now = Date.now() / 1000 } = {}) {
-  const { base, seals } = parse(text.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, '')); // ASCII whitespace only, same in every implementation
+  const { base, seals } = parse(asciiTrim(text)); // ASCII whitespace only, same in every implementation
   if (/[\x00-\x20\x7f]/.test(base)) return result('NOT_A_URL', base);
   const p = urlsplit(base);
   const host = hostname(p.netloc);

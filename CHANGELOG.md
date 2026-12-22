@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.1 — 2026-12-22
+
+From GitHub code scanning (CodeQL), triaged by hand.
+
+- **No sealed codes on IP-address hosts.** A sealed code for `https://169.254.169.254/…` (a cloud
+  metadata address) or `https://127.0.0.1/…` passed the host rule, so a verifier running on a server
+  would fetch `/.well-known/qrseal.json` from that internal address. A host's last label must now
+  contain a letter; such codes are `INVALID` before any lookup. Server-side verifiers should still
+  block outgoing requests to private networks.
+- **Linear-time whitespace trim in JavaScript.** The trimming regex could take quadratic time on a
+  long run of spaces inside scanned text; it is now a plain loop.
+- Conformance vectors 57 → 60.
+
 ## 1.3.0 — 2026-12-22
 
 Brand registry hardening and brand verification.

@@ -96,7 +96,9 @@ def canonical(url: str) -> str:
 
 
 MAX_LABEL = 64
-HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+# A plain DNS name: LDH labels, at least two, and the last one (the TLD) contains a letter, so an IP
+# address such as 169.254.169.254 is never a host a verifier would fetch from.
+HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.(?=[a-z0-9-]*[a-z])[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 NETLOC_RE = re.compile(r"^([^:]+)(:[0-9]{1,5})?$")
 
 

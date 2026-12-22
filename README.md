@@ -101,7 +101,7 @@ Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 ## Status
 
 **v1.2.0**: post-quantum `qs2` seals are the default (ML-DSA-44, -65 or -87), brands come from a
-signed registry, keys are looked up over DNS-over-HTTPS. Stable spec, Python and JavaScript reference implementations, 57 shared conformance
+signed registry, keys are looked up over DNS-over-HTTPS. Stable spec, Python and JavaScript reference implementations, 60 shared conformance
 vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
 verify site. See [CHANGELOG.md](CHANGELOG.md).
 

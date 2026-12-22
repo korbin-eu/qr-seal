@@ -1,6 +1,6 @@
-# QR Seal — specification 1.3.0
+# QR Seal — specification 1.3.1
 
-Status: **1.3.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.3.1**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -56,7 +56,9 @@ qs2-seal = "~qs2." selector "." batch "." index "." expiry "." label "." salt
    "not a web address".
 5. In a sealed code the authority MUST be a plain host with an optional port: one or more labels
    of `[a-z0-9]` and inner `-`, joined by `.`, at least two labels, no trailing dot, then
-   optionally `:` and 1–5 digits (compared case-insensitively). Internationalised names MUST be
+   optionally `:` and 1–5 digits (compared case-insensitively). The last label MUST contain a
+   letter, so an IP address (`169.254.169.254`, `127.0.0.1`) is never a sealed host: a verifier
+   running on a server must not be made to fetch from internal addresses. Internationalised names MUST be
    written in their `xn--` form. A sealed code that breaks this rule is `INVALID`. This keeps the
    host every implementation and every browser sees identical.
 
