@@ -217,6 +217,27 @@ def check_gleif(d: Dossier, lei: str | None, cc: str | None, num: str | None):
     return {"name": name, "lei": a["lei"]}
 
 
+def kbo_unit_names(num: str):
+    """Names of a Belgian company's active establishment units (a sole trader's trade name lives there)."""
+    url = f"https://kbopub.economie.fgov.be/kbopub/vestiginglijst.html?ondernemingsnummer={num}&lang=en"
+    try:
+        _, page, _ = get(url, accept="text/html")
+    except Exception:
+        return []
+    clean = lambda c: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", c)).split())
+    names, col = [], None
+    for row in re.findall(r"<tr\b.*?</tr>", page, re.S | re.I):
+        cells = [clean(c) for c in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.S | re.I)]
+        head = [i for i, c in enumerate(cells) if c.lower().startswith("establishment unit's name")]
+        if head:
+            col = head[0]
+        elif col is not None and len(cells) > col and "Active" in cells:
+            name = re.split(r"\s+(?:Name in \w+, )?[Ss]ince\b", cells[col])[0].strip()
+            if name and not name.startswith("No "):
+                names.append(name)
+    return list(dict.fromkeys(names))
+
+
 def check_kbo(d: Dossier, num: str):
     """Belgian companies: the public KBO page (status, start date, legal form)."""
     url = f"https://kbopub.economie.fgov.be/kbopub/toonondernemingps.html?ondernemingsnummer={num}&lang=en"
@@ -247,9 +268,11 @@ def check_kbo(d: Dossier, num: str):
     if name and "," in name and "Natural person" in text:  # "Michielsen, Sieghart" -> "Sieghart Michielsen"
         last, first = [x.strip() for x in name.split(",", 1)]
         name = f"{first} {last}"
+    commercial = list(dict.fromkeys(commercial + kbo_unit_names(num)))
+    shown = commercial if len(commercial) <= 5 else commercial[:5] + [f"and {len(commercial) - 5} more"]
     level = GREEN if status == "active" else RED
     d.add(level, "kbo", f"KBO: enterprise {num} is {status}" + (f", started {start}" if start else "") + (f", {form}" if form else "")
-          + (f", name {name}" if name else "") + (f", trade name(s) {', '.join(commercial)}" if commercial else "") + f". {url}",
+          + (f", name {name}" if name else "") + (f", trade name(s) {', '.join(shown)}" if commercial else "") + f". {url}",
           status=status, start=start, legal_form=form, name=name, commercial=commercial, web=web)
     if web:
         host = re.sub(r"^https?://", "", web.lower()).split("/")[0].removeprefix("www.")
