@@ -1,17 +1,17 @@
 <p align="center">
-  <a href="https://github.com/korbin-eu/qr-seal"><img src="assets/hero.png" alt="QR Seal by Korbin: verifiable QR codes that still work in every camera app" width="100%"></a>
+  <a href="https://github.com/korbin-eu/qr-seal"><img src="https://raw.githubusercontent.com/korbin-eu/qr-seal/main/assets/hero.png" alt="QR Seal by Korbin: verifiable QR codes that still work in every camera app" width="100%"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/korbin-eu/qr-seal/actions/workflows/ci.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/korbin-eu/qr-seal/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0D12&color=3DD68C"></a>
-  <a href="SPEC.md"><img alt="spec: 1.3" src="https://img.shields.io/badge/spec-1.3-FFD34E?style=flat-square&labelColor=0A0D12"></a>
-  <a href="LICENSE"><img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
+  <a href="https://github.com/korbin-eu/qr-seal/blob/main/SPEC.md"><img alt="spec: 1.3" src="https://img.shields.io/badge/spec-1.3-FFD34E?style=flat-square&labelColor=0A0D12"></a>
+  <a href="https://github.com/korbin-eu/qr-seal/blob/main/LICENSE"><img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
   <img alt="post-quantum: ML-DSA" src="https://img.shields.io/badge/post--quantum-ML--DSA-95A0AF?style=flat-square&labelColor=0A0D12">
   <a href="https://korbin.eu"><img alt="by Korbin" src="https://img.shields.io/badge/by-KORBIN-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
 </p>
 
 <p align="center"><b>An open standard by <a href="https://korbin.eu">Korbin</a>, an EU-based software studio.</b><br>
-<a href="https://korbin-eu.github.io/qr-seal/"><b>Try it live</b></a> · <a href="SPEC.md">Specification</a> · <a href="#quick-start">Quick start</a> · <a href="#verified-brands">Verified brands</a> · <a href="SECURITY.md">Security</a></p>
+<a href="https://korbin-eu.github.io/qr-seal/"><b>Try it live</b></a> · <a href="https://github.com/korbin-eu/qr-seal/blob/main/SPEC.md">Specification</a> · <a href="#quick-start">Quick start</a> · <a href="#verified-brands">Verified brands</a> · <a href="https://github.com/korbin-eu/qr-seal/blob/main/SECURITY.md">Security</a></p>
 
 ---
 
@@ -38,7 +38,7 @@ published at `pq1._qrseal.korbin.eu`, and the signed batch file at
 Scan it with any camera app and it opens normally; scan it with the
 [live verifier](https://korbin-eu.github.io/qr-seal/) and it checks out against real DNS.
 
-<img src="assets/korbin-real-seal.png" width="220" alt="QR Seal code for korbin.eu with a post-quantum seal, signed by korbin.eu">
+<img src="https://raw.githubusercontent.com/korbin-eu/qr-seal/main/assets/korbin-real-seal.png" width="220" alt="QR Seal code for korbin.eu with a post-quantum seal, signed by korbin.eu">
 
 
 ## How it works
@@ -60,13 +60,13 @@ https://voltway.example/p/s2?sn=EU27A0441#~qs2.<selector>.<batch>.<index>.<expir
 5. **Accessible.** An optional spoken label ("Parking payment, meter 4411") lets screen readers
    say what a code is before it opens.
 
-Full details: [SPEC.md](SPEC.md) (1.3). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
+Full details: [SPEC.md](https://github.com/korbin-eu/qr-seal/blob/main/SPEC.md) (1.3). Conformance: [test-vectors/qrseal-v1.json](https://github.com/korbin-eu/qr-seal/blob/main/test-vectors/qrseal-v1.json).
 
 ## Demo
 
 <p align="center">
-  <img src="assets/studio.png" alt="QR Seal studio: six demo codes and their verdicts" width="68%">&nbsp;&nbsp;
-  <img src="assets/scanner.png" alt="QR Seal phone scanner showing a verified code" width="24%">
+  <img src="https://raw.githubusercontent.com/korbin-eu/qr-seal/main/assets/studio.png" alt="QR Seal studio: six demo codes and their verdicts" width="68%">&nbsp;&nbsp;
+  <img src="https://raw.githubusercontent.com/korbin-eu/qr-seal/main/assets/scanner.png" alt="QR Seal phone scanner showing a verified code" width="24%">
 </p>
 
 The studio makes sealed codes and shows how six kinds of code are judged. The phone scanner
@@ -75,7 +75,7 @@ reads a code, shows the verdict and reads it aloud. Demo brands use the reserved
 ## Quick start
 
 ```bash
-pip install git+https://github.com/korbin-eu/qr-seal@v1.3.2
+pip install qrseal
 qrseal keygen example.com                         # ML-DSA-44 key; prints the DNS record to publish
 qrseal keygen example.com --level 87              # or ML-DSA-87, the CNSA 2.0 level (same code size)
 qrseal make https://example.com/pay --domain example.com \
@@ -96,8 +96,8 @@ if (r.status === 'VERIFIED') show(`✓ ${r.brand}`);
 else if (!r.safeToOpen) warn(r.headline);
 ```
 
-The JavaScript package on npm is ours (`qrseal`, published by `korbin-eu`). The Python package isn't on
-PyPI yet, so install that one from GitHub as shown.
+The official packages are `qrseal` on [PyPI](https://pypi.org/project/qrseal/) and
+[npm](https://www.npmjs.com/package/qrseal), both published by `korbin-eu`.
 
 Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 (private keys are `chmod 600`). Never put signing keys on a public web server.
@@ -115,7 +115,7 @@ JavaScript.
   differential fuzzer, all run on every push.
 
 It has had several rounds of our own security testing and CodeQL scanning, but no independent audit
-yet. See [CHANGELOG.md](CHANGELOG.md).
+yet. See [CHANGELOG.md](https://github.com/korbin-eu/qr-seal/blob/main/CHANGELOG.md).
 
 ## FAQ
 
@@ -179,13 +179,13 @@ daily re-check. Registering a trade name isn't enough to get a green badge: if s
 the mark, we ask for proof. €99 a year; the first 25 brands get their first year free.
 Request it at [korbin.eu/verify](https://korbin.eu/verify/).
 
-The brands live in a **signed registry**, [`site/brands.json`](site/brands.json), signed with an
+The brands live in a **signed registry**, [`site/brands.json`](https://github.com/korbin-eu/qr-seal/blob/main/site/brands.json), signed with an
 ML-DSA-87 key that never leaves Korbin's signing machine. Both verifiers have its public key built
 in, so a registry that is missing, edited, re-signed by anyone else or expired gives no green
 verdicts at all. A backup key, kept on a second machine, is pinned too. The registry is valid
 for 30 days and re-signed weekly, so a removed brand drops out of every scanner within weeks.
 
-Every addition and removal is in the public, append-only [brand log](registry/log.jsonl), and CI
+Every addition and removal is in the public, append-only [brand log](https://github.com/korbin-eu/qr-seal/blob/main/registry/log.jsonl), and CI
 checks on every push that the signed registry is exactly what the log says. Check it yourself:
 
     qrseal registry check site/brands.json
@@ -193,11 +193,11 @@ checks on every push that the signed registry is exactly what the log says. Chec
 
 ## Security
 
-Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
+Please report vulnerabilities privately; see [SECURITY.md](https://github.com/korbin-eu/qr-seal/blob/main/SECURITY.md).
 
 ## Licence and trademarks
 
-Code and spec: [MIT](LICENSE) © 2026 Korbin. The Korbin name, wordmark and Corvus mark are
+Code and spec: [MIT](https://github.com/korbin-eu/qr-seal/blob/main/LICENSE) © 2026 Korbin. The Korbin name, wordmark and Corvus mark are
 Korbin's brand assets and are not covered by the MIT licence.
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. QR Seal is not
 affiliated with or endorsed by DENSO WAVE.
