@@ -179,7 +179,10 @@ def check_vies(d: Dossier, vat: str):
         d.add(AMBER, "vat", f"VIES did not answer ({type(e).__name__}); check by hand: https://ec.europa.eu/taxation_customs/vies/")
         return None
     if not r.get("isValid"):
-        d.add(RED, "vat", f"VIES: {cc}{num} is not a valid, active VAT number.")
+        if cc == "BE":  # small businesses under the VAT exemption are in KBO but not in VIES
+            d.add(AMBER, "vat", f"VIES: {cc}{num} is not active for EU VAT. Fine for a VAT-exempt small business; KBO below decides.")
+        else:
+            d.add(RED, "vat", f"VIES: {cc}{num} is not a valid, active VAT number.")
         return None
     name = (r.get("name") or "").strip()
     addr = " ".join((r.get("address") or "").split())
@@ -236,10 +239,25 @@ def check_kbo(d: Dossier, num: str):
     if status is None:
         d.add(AMBER, "kbo", f"KBO page could not be read automatically; check by hand: {url}")
         return None
+    name = (re.search(r"\bName:\s*(.+?)\s+(?:Name in \w+, )?[Ss]ince\b", text) or [None, None])[1]
+    commercial = [m.strip() for m in re.findall(r"Commercial name:\s*(.+?)\s+(?:Name in \w+, )?[Ss]ince\b", text)]
+    web = (re.search(r"Web Address:\s*(\S+)", text) or [None, None])[1]
+    if web and web.startswith("No"):
+        web = None
+    if name and "," in name and "Natural person" in text:  # "Michielsen, Sieghart" -> "Sieghart Michielsen"
+        last, first = [x.strip() for x in name.split(",", 1)]
+        name = f"{first} {last}"
     level = GREEN if status == "active" else RED
-    d.add(level, "kbo", f"KBO: enterprise {num} is {status}" + (f", started {start}" if start else "") + (f", {form}" if form else "") + f". {url}",
-          status=status, start=start, legal_form=form)
-    return {"status": status}
+    d.add(level, "kbo", f"KBO: enterprise {num} is {status}" + (f", started {start}" if start else "") + (f", {form}" if form else "")
+          + (f", name {name}" if name else "") + (f", trade name(s) {', '.join(commercial)}" if commercial else "") + f". {url}",
+          status=status, start=start, legal_form=form, name=name, commercial=commercial, web=web)
+    if web:
+        host = re.sub(r"^https?://", "", web.lower()).split("/")[0].removeprefix("www.")
+        if host == d.domain:
+            d.add(GREEN, "kbo-web", f"KBO lists {d.domain} as the company's website.")
+        else:
+            d.add(INFO, "kbo-web", f"KBO lists another website: {web}.")
+    return {"status": status, "name": name, "commercial": commercial}
 
 
 def check_site(d: Dossier, names, numbers):
@@ -303,9 +321,10 @@ def run(domain, brand, vat=None, lei=None, selectors=("pq1", "qr1"), log_path=No
         d.add(AMBER if not lei else INFO, "vat", "No VAT number given.")
     cc, num = split_vat(vat) if vat else (None, None)
     gleif = check_gleif(d, lei, cc, num)
-    if cc == "BE" and num:
-        check_kbo(d, num)
+    kbo = check_kbo(d, num) if cc == "BE" and num else None
     names = [x["name"] for x in (vies, gleif) if x and x.get("name")]
+    if kbo:
+        names += kbo.get("commercial", []) + ([kbo["name"]] if kbo.get("name") else [])
     check_brand_name(d, names)
     numbers = [f"{cc}{num}", num] + ([gleif["lei"]] if gleif else []) if num else ([gleif["lei"]] if gleif else [])
     check_site(d, names, numbers)
