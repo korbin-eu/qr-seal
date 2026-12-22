@@ -72,6 +72,20 @@ Full details: [SPEC.md](https://github.com/korbin-eu/qr-seal/blob/main/SPEC.md) 
 The studio makes sealed codes and shows how six kinds of code are judged. The phone scanner
 reads a code, shows the verdict and reads it aloud. Demo brands use the reserved `.example` domain.
 
+### iPhone App Clip (prototype)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/korbin-eu/qr-seal/main/assets/iphone-prototype.png" alt="Three iPhone screens. Green: Verified, this code really comes from Korbin. Red: Do not open this code, it was changed after it was made. Orange: Scan it once more, the link arrived without its seal." width="78%">
+</p>
+
+Phone cameras do not show who signed a code. An App Clip gets close on iPhone: scan with the normal Camera, tap the card,
+and see who made the code before it opens, with nothing to install. [`ios/`](ios) is a first version. It runs the
+same verifier as the website and passes the same test vectors.
+
+**What it is not yet:** these screens come from the iPhone simulator, with the links handed to the app directly. It is not in
+the App Store, and the step from the real Camera to the App Clip has not been tested. The open question is whether iOS
+passes on the part of the link after `#`, where the seal sits. If you know, please [open an issue](https://github.com/korbin-eu/qr-seal/issues).
+
 ## Quick start
 
 ```bash

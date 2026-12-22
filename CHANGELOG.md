@@ -2,6 +2,7 @@
 
 ## 1.3.3 (unreleased)
 
+- **iPhone App Clip prototype** in `ios/`: same verifier as the website, tested in the simulator, not in the App Store.
 - Brand check: the live EUIPO trademark search logs in on another address than the sandbox does; the tool now uses it.
 
 ## 1.3.2 — 2026-12-22
