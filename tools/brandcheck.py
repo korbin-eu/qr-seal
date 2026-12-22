@@ -356,8 +356,20 @@ def tm_open(req, tries: int = 6):
             time.sleep(min(int(wait), 65) if wait.isdigit() else (20 if e.code == 429 else 3))
 
 
+def tm_spellings(brand: str) -> list[str]:
+    """The brand as written, and as one word, separate words and hyphenated: 'QR Seal' must find 'QRSEAL'."""
+    parts = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", brand)
+    parts = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", parts)
+    parts = [p for p in re.split(r"[\s\-_./]+", parts) if p]
+    out = []
+    for v in (brand.strip(), "".join(parts), " ".join(parts), "-".join(parts)):
+        if v and v.lower() not in [o.lower() for o in out]:
+            out.append(v)
+    return out
+
+
 def tm_search(creds, brand: str):
-    """Every EU / national mark whose words are exactly this brand (case does not matter to us)."""
+    """Every EU / national mark that reads as this brand, however it is spaced or capitalised."""
     env, cid, secret = creds
     auth, api = TM_HOSTS[env]
     form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid,
@@ -365,17 +377,21 @@ def tm_search(creds, brand: str):
     req = urllib.request.Request(auth, data=form,
                                  headers={"User-Agent": UA, "Accept": "application/json"})
     token = tm_open(req)["access_token"]
-    safe = brand.replace("\\", "\\\\").replace('"', '\\"').replace("*", "").replace("?", "")
-    out, page, pages = [], 0, 1
-    while page < pages and page < 4:
-        q = urllib.parse.urlencode({"query": f'wordMarkSpecification.verbalElement=="{safe}"', "size": 50, "page": page})
-        req = urllib.request.Request(f"{api}/tmview-search/trademarks?{q}", headers={
-            "Authorization": f"Bearer {token}", "X-IBM-Client-Id": cid, "User-Agent": UA, "Accept": "application/json"})
-        j = tm_open(req)
-        out += j.get("trademarks") or []
-        pages = int(j.get("totalPages") or 1); page += 1
-    want = " ".join(words(brand))
-    return [t for t in out if " ".join(words((t.get("wordMarkSpecification") or {}).get("verbalElement") or "")) == want], pages > 4
+    out, more = {}, False
+    for spelling in tm_spellings(brand):
+        safe = spelling.replace("\\", "\\\\").replace('"', '\\"').replace("*", "").replace("?", "")
+        page, pages = 0, 1
+        while page < pages and page < 4:
+            q = urllib.parse.urlencode({"query": f'wordMarkSpecification.verbalElement=="{safe}"', "size": 50, "page": page})
+            req = urllib.request.Request(f"{api}/tmview-search/trademarks?{q}", headers={
+                "Authorization": f"Bearer {token}", "X-IBM-Client-Id": cid, "User-Agent": UA, "Accept": "application/json"})
+            j = tm_open(req)
+            for t in j.get("trademarks") or []:
+                out[(t.get("registrationOffice"), t.get("applicationNumber"))] = t
+            pages = int(j.get("totalPages") or 1); page += 1
+        more = more or pages > 4
+    want = fold(brand)
+    return [t for t in out.values() if fold((t.get("wordMarkSpecification") or {}).get("verbalElement") or "") == want], more
 
 
 def owner_matches(applicant: str, names) -> bool:

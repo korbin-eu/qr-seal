@@ -37,8 +37,13 @@ MATCH = [
     (False, "Colruyt", "NV Colruyt Group"), (False, "", "X"), (False, "Zappo S.R.L.", "Zappo BV"), (True, "Zappo", "Zappo BV"), (True, "ZAPPO B.V.", "Zappo BV"), (False, "Nike Inc", "Nike Retail BV"),
 ]
 
+SPELL = [("QR Seal", {"QR Seal", "QRSeal", "QR-Seal"}), ("QRSeal", {"QRSeal", "QR Seal", "QR-Seal"}), ("Korbin", {"Korbin"}),
+         ("Coca-Cola", {"Coca-Cola", "CocaCola", "Coca Cola"})]
+
 
 def test_rules():
+    for brand, want in SPELL:
+        assert {x.lower() for x in b.tm_spellings(brand)} == {x.lower() for x in want}, (brand, b.tm_spellings(brand))
     for name, got, want in CASES:
         assert got == want, (name, got, want)
     for want, a, n in MATCH:
@@ -46,4 +51,4 @@ def test_rules():
 
 
 if __name__ == "__main__":
-    test_rules(); print(f"brandcheck rules: {len(CASES) + len(MATCH)}/{len(CASES) + len(MATCH)} ok")
+    test_rules(); print(f"brandcheck rules: {len(CASES) + len(MATCH) + len(SPELL)}/{len(CASES) + len(MATCH) + len(SPELL)} ok")
