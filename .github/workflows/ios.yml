@@ -1,0 +1,67 @@
+name: iphone
+on:
+  push:
+    paths: ["ios/**", "site/qrseal.min.js", "test-vectors/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both kinds of Mac: the Apple silicon queue is sometimes full.
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: brew install xcodegen && xcodegen  # generates the Xcode project
+      - name: Pick and start an iPhone simulator
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(r,x['udid']) for r,v in d.items() if 'iOS' in r for x in v if x['name']=='iPhone 17']
+          print(sorted(c)[-1][1])")
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
+      - name: Tests
+        run: |
+          set -o pipefail; xcodebuild test -project KorbinSeal.xcodeproj -scheme KorbinSeal -destination "id=$SIM" -derivedDataPath build 2>&1 | tee build.log | grep -E "KORBIN|error:|warning: .*swift|Test (Case|Suite)|TEST|failed"
+      - name: Build the App Clip
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail; xcodebuild build -project KorbinSeal.xcodeproj -scheme KorbinSealClip -destination "id=$SIM" -derivedDataPath build 2>&1 | grep -E "error:|BUILD"
+      - name: Open the App Clip with real links
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p shots
+          app=build/Build/Products/Debug-iphonesimulator/KorbinSealClip.app
+          du -sh "$app"
+          xcrun simctl uninstall "$SIM" eu.korbin.seal || true
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$SIM" "$app"
+          seal='#~qs2.pq1.c-5ebc39bdde54658c07a7.0.uryld1.S29yYmluIHdlYnNpdGU.DQsGwF2oF_CXTfs5X7-n2Q'
+          shot() {
+            xcrun simctl terminate "$SIM" eu.korbin.seal.Clip 2>/dev/null || true
+            SIMCTL_CHILD_KORBIN_TEST_LINK="$2" xcrun simctl launch "$SIM" eu.korbin.seal.Clip
+            sleep 12
+            xcrun simctl io "$SIM" screenshot "shots/$1.png"
+          }
+          shot 0-warmup ""
+          shot 1-genuine "https://korbin.eu/$seal"
+          shot 2-altered "https://korbin.eu/pay$seal"
+          shot 3-no-seal-passed "https://korbin.eu/"
+          shot 4-home ""
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-${{ matrix.os }}
+          path: |
+            ios/shots
+            ios/build.log
