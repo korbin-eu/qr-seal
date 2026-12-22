@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 — 2026-12-22
+
+Brand registry hardening and brand verification.
+
+- **Short-lived registry.** Scanners now reject a brand registry valid for more than 45 days;
+  Korbin signs for 30 days and re-signs weekly. A removed brand drops out of every scanner within
+  weeks, even from cached or replayed copies. Dates must be whole numbers.
+- **Backup registry key.** A second ML-DSA-87 key, `korbin-2026-b`, is pinned in both verifiers
+  and kept on a different machine from the signing key.
+- **Public append-only brand log.** `registry/log.jsonl` records every addition, rename and
+  removal, hash-chained line by line. The signed registry names the log's size and head, and CI
+  (`registry-audit`) checks on every push that the two match. New: `qrseal registry log` and
+  `qrseal registry audit`.
+- **Brand check tool.** `tools/brandcheck.py` gathers VIES, GLEIF, KBO, the company's own site,
+  look-alike, DNSSEC and domain-age checks into a dossier for the reviewer, and re-checks listed
+  brands daily (`--recheck`).
+- **Brand verification requests** at [korbin.eu/verify](https://korbin.eu/verify/).
+- Spec 1.3.0: registry validity limit, backup keys, log format (§5.1), how brands are checked
+  (§5.2). Registry vectors 7 → 15; new log tests.
+
 ## 1.2.0 — 2026-12-21
 
 Third security round, after the December 2026 NSA advisory on 256-bit elliptic curves.

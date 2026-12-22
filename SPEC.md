@@ -1,6 +1,6 @@
-# QR Seal — specification 1.2.0
+# QR Seal — specification 1.3.0
 
-Status: **1.2.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.3.0**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -199,16 +199,57 @@ A registry file (`QRB1`) is:
 {"v":"QRB1","key":"korbin-2026","alg":"ml-dsa-87","payload":"<JSON text>","sig":"<b64u>"}
 ```
 
-- `payload` is JSON text: `{"issued": unix, "expires": unix, "brands": {domain: {"name": str}}}`.
+- `payload` is JSON text: `{"issued": unix, "expires": unix, "brands": {domain: {"name": str}},
+  "log": {"size": n, "head": hex}}`. `issued` and `expires` are whole numbers of seconds; `log`
+  is optional and points at the public log the brands were built from (below).
 - `sig` is ML-DSA (FIPS 204, context `"QRB1"`) over the UTF-8 bytes of `payload` exactly as
   written, so no JSON canonicalisation is needed.
 - Scanners MUST pin the registry public keys (by `key` id) in their code or configuration, not
   fetch them next to the file. They MUST reject a registry that is signed by an unknown key,
-  doesn't verify, is expired, or has an `issued` time more than 5 minutes in the future.
+  doesn't verify, is expired, has an `issued` time more than 5 minutes in the future, or is valid
+  for more than **45 days** (`expires − issued`). The short life means a removed brand
+  disappears from every scanner within weeks, even from cached or replayed copies. The Korbin
+  registry is signed for 30 days and re-signed weekly.
+- Operators SHOULD pin a second, backup key kept on a different machine, so losing the signing
+  machine never means losing the registry. Korbin pins `korbin-2026` and `korbin-2026-b`.
 - A rejected or missing registry means **no brands**: every valid code shows as `SIGNED`, never
   green. The Korbin registry key is ML-DSA-87 and lives only on Korbin's signing machine.
 
-Every change SHOULD also be appended to a public, append-only log.
+### 5.1 Public log
+
+Every change SHOULD be appended to a public, append-only log. Korbin's is
+[`registry/log.jsonl`](registry/log.jsonl): one JSON object per line, never edited:
+
+```json
+{"seq":3,"time":1798761600,"action":"add","domain":"example.eu","name":"Example","entity":"BE0123456789","evidence":"<sha256>","prev":"<sha256 of line 2>"}
+```
+
+- `action` is `add`, `rename` or `remove`; `add` and `rename` carry `name` (same rules as labels:
+  at most 64 characters, no control, bidi or line-separator characters). `remove` MAY carry `reason`.
+- `entity` is the company id the check was done against (EU VAT number, or `LEI:` + LEI).
+  `evidence` is the SHA-256 of the reviewer's dossier, which Korbin keeps.
+- `prev` is the SHA-256 of the previous line's bytes (64 zeros for the first). `seq` counts from
+  1 and `time` never goes backwards. Replaying the log gives the brand list.
+- The signed registry's `log` names the log's `size` and `head` (SHA-256 of the last line). An
+  auditor checks that the registry's brands equal the replayed log and that the pointer matches:
+  `qrseal registry audit registry/log.jsonl site/brands.json`. CI runs this on every push.
+
+### 5.2 Brand verification
+
+How Korbin decides what enters the log (informative):
+
+1. The domain already publishes a QR Seal key (proves control of the domain).
+2. Automated checks on free official sources (`tools/brandcheck.py`): EU VAT register (VIES),
+   GLEIF, the national register (KBO for Belgium), the company named on its own website,
+   look-alikes of listed brands, DNSSEC and domain age. A brand name that differs from the legal
+   name must be a trademark the company owns.
+3. Proof of authority: a legal representative named in the register signs the request with a
+   qualified eID (itsme, Belgian eID), or enters a code posted to the registered office address
+   taken from the register, never an address the requester gives.
+4. A person reviews the dossier and decides. Listed companies are re-checked daily
+   (`brandcheck.py --recheck`); a dissolved company or a revoked key leads to removal.
+
+Requests: [korbin.eu/verify](https://korbin.eu/verify/).
 
 ## 6. Security considerations
 

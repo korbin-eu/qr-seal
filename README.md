@@ -160,14 +160,22 @@ Please do. Try to make the [live verifier](https://korbin-eu.github.io/qr-seal/)
 ## Verified brands
 
 Domain verification is free and always will be: publishing the DNS key is the proof.
-Brand verification (the green "Verified: <brand>" badge) is a paid service run by Korbin,
-covering a legal-entity check and a yearly re-check. Details will follow on
-[korbin.eu](https://korbin.eu).
+Brand verification (the green "Verified: <brand>" badge) is a small paid service run by Korbin:
+official EU registers, a legal representative's signature and a person's review, then a daily
+re-check. €99 a year; the first 25 brands get their first year free.
+Request it at [korbin.eu/verify](https://korbin.eu/verify/).
 
 The brands live in a **signed registry**, [`site/brands.json`](site/brands.json), signed with an
 ML-DSA-87 key that never leaves Korbin's signing machine. Both verifiers have its public key built
 in, so a registry that is missing, edited, re-signed by anyone else or expired gives no green
-verdicts at all. Check it yourself: `qrseal registry check site/brands.json`.
+verdicts at all. A backup key, kept on a second machine, is pinned too. The registry is valid
+for 30 days and re-signed weekly, so a removed brand drops out of every scanner within weeks.
+
+Every addition and removal is in the public, append-only [brand log](registry/log.jsonl), and CI
+checks on every push that the signed registry is exactly what the log says. Check it yourself:
+
+    qrseal registry check site/brands.json
+    qrseal registry audit registry/log.jsonl site/brands.json
 
 ## Security
 

@@ -61,9 +61,13 @@ def main(argv=None):
     r = sub.add_parser("revoke", help="revoke a key in the local trust store")
     r.add_argument("domain"); r.add_argument("--selector", required=True)
     g = sub.add_parser("registry", help="sign or check a brand registry file (the list behind green verdicts)")
-    g.add_argument("action", choices=["sign", "check"]); g.add_argument("file", help="sign: brands JSON {domain: {name}}; check: registry file")
+    g.add_argument("action", choices=["sign", "check", "log", "audit"],
+                   help="sign LOG.jsonl|brands.json; check REGISTRY; log LOG add|rename|remove DOMAIN; audit LOG REGISTRY")
+    g.add_argument("file"); g.add_argument("rest", nargs="*")
     g.add_argument("--domain", default="korbin.eu"); g.add_argument("--selector", default="brands")
-    g.add_argument("--key-id", default="korbin-2026"); g.add_argument("--days", type=int, default=365); g.add_argument("-o", "--out")
+    g.add_argument("--key-id", default="korbin-2026"); g.add_argument("--days", type=int, default=30); g.add_argument("-o", "--out")
+    g.add_argument("--name", help="log add/rename: brand name to show"); g.add_argument("--entity", help="log: company id, e.g. BE0123456789 or LEI:...")
+    g.add_argument("--evidence", help="log: review dossier file (its sha256 is logged)"); g.add_argument("--reason", help="log remove: why")
     a = ap.parse_args(argv)
 
     if a.cmd == "keygen":
@@ -155,18 +159,40 @@ def main(argv=None):
         sys.exit(0 if res.safe_to_open else 2)
     elif a.cmd == "registry":
         from . import registry
-        doc = json.loads(Path(a.file).read_text())
         if a.action == "sign":
-            signed = registry.sign_registry(doc, store.load_key(a.domain, a.selector), a.key_id, a.days)
+            text = Path(a.file).read_text()
+            if a.file.endswith(".jsonl"):
+                brands, state = registry.replay_log(text)
+            else:
+                brands, state = json.loads(text), None
+            signed = registry.sign_registry(brands, store.load_key(a.domain, a.selector), a.key_id, a.days, log=state)
             out = json.dumps(signed, ensure_ascii=False, separators=(",", ":"))
             Path(a.out).write_text(out) if a.out else print(out)
-            print(f"Signed {len(doc)} brands with {a.domain}/{a.selector} ({a.key_id}), valid {a.days} days.", file=sys.stderr)
-        else:
+            print(f"Signed {len(brands)} brands with {a.domain}/{a.selector} ({a.key_id}), valid {a.days} days"
+                  + (f", log size {state['size']}." if state else "."), file=sys.stderr)
+        elif a.action == "check":
             try:
-                brands = registry.load_registry(doc)
+                brands = registry.load_registry(json.loads(Path(a.file).read_text()))
             except ValueError as e:
                 sys.exit(f"INVALID registry: {e}")
             print(f"Valid registry: {len(brands)} brands: " + ", ".join(f"{d} ({v['name']})" for d, v in sorted(brands.items())))
+        elif a.action == "log":
+            if len(a.rest) != 2 or a.rest[0] not in registry.ACTIONS:
+                sys.exit("usage: qrseal registry log LOG.jsonl add|rename|remove DOMAIN [--name N] [--entity E] [--evidence FILE] [--reason R]")
+            import hashlib
+            ev = hashlib.sha256(Path(a.evidence).read_bytes()).hexdigest() if a.evidence else None
+            try:
+                e = registry.append_log(a.file, a.rest[0], a.rest[1], name=a.name, entity=a.entity, evidence=ev, reason=a.reason)
+            except ValueError as err:
+                sys.exit(f"refused: {err}")
+            print(f"Logged #{e['seq']}: {e['action']} {e['domain']}" + (f" as {e['name']!r}" if "name" in e else ""))
+        else:
+            if len(a.rest) != 1:
+                sys.exit("usage: qrseal registry audit LOG.jsonl REGISTRY.json")
+            try:
+                print("Audit OK: " + registry.audit(Path(a.file).read_text(), json.loads(Path(a.rest[0]).read_text())))
+            except ValueError as e:
+                sys.exit(f"AUDIT FAILED: {e}")
     elif a.cmd == "revoke":
         store.revoke(a.domain, a.selector)
         print(f"Revoked {a.selector} for {a.domain} in the local trust store "
