@@ -12,7 +12,7 @@
     "build": "esbuild src/browser.js --bundle --minify --format=iife --global-name=QRSeal --outfile=dist/qrseal.min.js"
   },
   "dependencies": {
-    "@noble/curves": "^1.9.0",
+    "@noble/curves": "^2.5.1",
     "@noble/hashes": "^1.8.0",
     "@noble/post-quantum": "^0.4.0"
   },
