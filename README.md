@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/korbin-eu/qr-seal/actions/workflows/ci.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/korbin-eu/qr-seal/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0D12&color=3DD68C"></a>
-  <a href="SPEC.md"><img alt="spec: 1.0" src="https://img.shields.io/badge/spec-1.0-FFD34E?style=flat-square&labelColor=0A0D12"></a>
+  <a href="SPEC.md"><img alt="spec: 1.3" src="https://img.shields.io/badge/spec-1.3-FFD34E?style=flat-square&labelColor=0A0D12"></a>
   <a href="LICENSE"><img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
-  <img alt="post-quantum: ML-DSA-44" src="https://img.shields.io/badge/post--quantum-ML--DSA--44-95A0AF?style=flat-square&labelColor=0A0D12">
+  <img alt="post-quantum: ML-DSA" src="https://img.shields.io/badge/post--quantum-ML--DSA-95A0AF?style=flat-square&labelColor=0A0D12">
   <a href="https://korbin.eu"><img alt="by Korbin" src="https://img.shields.io/badge/by-KORBIN-EDF1F6?style=flat-square&labelColor=0A0D12"></a>
 </p>
 
@@ -60,22 +60,22 @@ https://voltway.example/p/s2?sn=EU27A0441#~qs2.<selector>.<batch>.<index>.<expir
 5. **Accessible.** An optional spoken label ("Parking payment, meter 4411") lets screen readers
    say what a code is before it opens.
 
-Full details: [SPEC.md](SPEC.md) (1.1). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
+Full details: [SPEC.md](SPEC.md) (1.3). Conformance: [test-vectors/qrseal-v1.json](test-vectors/qrseal-v1.json).
 
 ## Demo
 
 <p align="center">
-  <img src="assets/studio.png" alt="QR Seal studio: five demo codes and their verdicts" width="68%">&nbsp;&nbsp;
+  <img src="assets/studio.png" alt="QR Seal studio: six demo codes and their verdicts" width="68%">&nbsp;&nbsp;
   <img src="assets/scanner.png" alt="QR Seal phone scanner showing a verified code" width="24%">
 </p>
 
-The studio makes sealed codes and shows how five kinds of code are judged. The phone scanner
+The studio makes sealed codes and shows how six kinds of code are judged. The phone scanner
 reads a code, shows the verdict and reads it aloud. Demo brands use the reserved `.example` domain.
 
 ## Quick start
 
 ```bash
-pip install -e .
+pip install git+https://github.com/korbin-eu/qr-seal@v1.3.2
 qrseal keygen example.com                         # ML-DSA-44 key; prints the DNS record to publish
 qrseal keygen example.com --level 87              # or ML-DSA-87, the CNSA 2.0 level (same code size)
 qrseal make https://example.com/pay --domain example.com \
@@ -89,21 +89,33 @@ python -m qrseal.server --port 8878               # demo studio at / and phone s
 JavaScript (browsers and Node 18+):
 
 ```js
-import { verify } from 'qrseal';          // npm install qrseal
+// npm install https://github.com/korbin-eu/qr-seal/releases/download/v1.3.2/qrseal-1.3.2.tgz
+import { verify } from 'qrseal';
 const r = await verify(scannedText);
 if (r.status === 'VERIFIED') show(`✓ ${r.brand}`);
 else if (!r.safeToOpen) warn(r.headline);
 ```
+
+QR Seal is not on PyPI or npm yet, so install it from here and not from a package that happens to
+share the name.
 
 Keys, the local trust store and the demo brand registry live in `~/.qrseal`
 (private keys are `chmod 600`). Never put signing keys on a public web server.
 
 ## Status
 
-**v1.2.0**: post-quantum `qs2` seals are the default (ML-DSA-44, -65 or -87), brands come from a
-signed registry, keys are looked up over DNS-over-HTTPS. Stable spec, Python and JavaScript reference implementations, 60 shared conformance
-vectors, a differential fuzzer that runs on every push, post-quantum `qs2` seals and a public
-verify site. See [CHANGELOG.md](CHANGELOG.md).
+**v1.3.2** (22 December 2026). The spec is stable, with reference implementations in Python and
+JavaScript.
+
+- **Seals:** post-quantum `qs2` by default (ML-DSA-44, -65 or -87); classical `qs1` still verifies.
+- **Keys:** looked up over DNS-over-HTTPS, with no fallback to plain DNS.
+- **Brands:** a registry signed with ML-DSA-87, valid for 30 days, with a backup key and a public log.
+- **Brand checks:** company registers, trade marks and look-alikes, plus a daily re-check.
+- **Tests:** 60 shared conformance vectors, 15 registry vectors, 19 brand-rule tests and a
+  differential fuzzer, all run on every push.
+
+It has had several rounds of our own security testing and CodeQL scanning, but no independent audit
+yet. See [CHANGELOG.md](CHANGELOG.md).
 
 ## FAQ
 
@@ -149,8 +161,9 @@ Those put signed data inside the code, so they need a special app to read them. 
 is still an ordinary web link that every phone can open, with the proof added on.
 
 **How does Korbin make money?**
-Domain verification is free, forever. Brand verification (the green name) will be a small paid
-service, because checking that a domain belongs to a real company takes human work.
+Domain verification is free, forever. [Brand verification](https://korbin.eu/verify/) (the green
+name) is a small paid service, €99 a year, because checking that a domain belongs to a real company
+takes human work.
 
 **Can I try to break it?**
 Please do. Try to make the [live verifier](https://korbin-eu.github.io/qr-seal/) say
@@ -161,8 +174,9 @@ Please do. Try to make the [live verifier](https://korbin-eu.github.io/qr-seal/)
 
 Domain verification is free and always will be: publishing the DNS key is the proof.
 Brand verification (the green "Verified: <brand>" badge) is a small paid service run by Korbin:
-official EU registers, a legal representative's signature and a person's review, then a daily
-re-check. €99 a year; the first 25 brands get their first year free.
+official EU registers, trade marks, a legal representative's signature and a person's review, then a
+daily re-check. Registering a trade name isn't enough to get a green badge: if somebody else holds
+the mark, we ask for proof. €99 a year; the first 25 brands get their first year free.
 Request it at [korbin.eu/verify](https://korbin.eu/verify/).
 
 The brands live in a **signed registry**, [`site/brands.json`](site/brands.json), signed with an

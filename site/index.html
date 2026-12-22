@@ -87,7 +87,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <main class="w">
 <div class="hero">
  <div>
-  <div class="mono">Open standard · <span class="acc">v1.3.1</span> · MIT</div>
+  <div class="mono">Open standard · <span class="acc">v1.3.2</span> · MIT</div>
   <h1>QR Seal</h1>
   <p class="lead">Verifiable QR codes that still work in every camera app. See who made a code before you open it.</p>
   <div class="ctas"><button class="btn gold" data-scan>Scan a code</button><a class="btn ghost" href="https://github.com/korbin-eu/qr-seal">View on GitHub</a></div>
@@ -103,7 +103,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
  <div class="stats">
   <div class="stat"><div class="big">+146%</div><p>QR-code phishing in Q1 2026, from 7.6 to 18.7 million detections a month.</p><a href="https://www.techradar.com/pro/security/qr-code-phishing-surges-146-percent-as-microsoft-detects-and-analyzes-8-3-billion-phishing-threats-in-q1-2026-attackers-are-changing-tactics-to-bypass-security">Microsoft via TechRadar</a></div>
   <div class="stat"><div class="big">11%</div><p>of phishing emails in the first half of 2026 contained a QR code.</p><a href="https://www.eset.com/blog/en/business-topics/prevention-and-awareness/qr-code-phishing-slip-past-corporate-security-measures">ESET Threat Report H1 2026</a></div>
-  <div class="stat"><div class="big">2035</div><p>NIST disallows today's elliptic-curve signatures. QR Seal is post-quantum ready from v1.0.</p><a href="https://postquantum.com/security-pqc/nist-ir-8547-final/">NIST IR 8547</a></div>
+  <div class="stat"><div class="big">2035</div><p>NIST disallows today's elliptic-curve signatures. QR Seal is post-quantum by default.</p><a href="https://postquantum.com/security-pqc/nist-ir-8547-final/">NIST IR 8547</a></div>
  </div>
 </div></section>
 
@@ -112,10 +112,10 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
  <p class="sub">No new app, no new code format, no central authority. Just a seal at the end of the link and a key in the issuer's DNS.</p>
  <div class="steps">
   <div class="card"><div class="n">01</div><h3>Still a normal QR code</h3><p>The seal sits after the <code>#</code> in the URL. Browsers never send it to servers, and every camera app opens the link as usual.</p></div>
-  <div class="card"><div class="n">02</div><h3>Key in the issuer's DNS</h3><p>The issuer publishes a public key at <code>qr1._qrseal.example.com</code>, like DKIM for email. A seal only works for that domain.</p></div>
+  <div class="card"><div class="n">02</div><h3>Key in the issuer's DNS</h3><p>The issuer publishes a public key at <code>pq1._qrseal.example.com</code>, like DKIM for email. A seal only works for that domain.</p></div>
   <div class="card"><div class="n">03</div><h3>Checked before it opens</h3><p>A QR Seal scanner shows who signed the code, reads it aloud, and blocks codes that were altered or pasted over.</p></div>
  </div>
- <pre style="margin-top:20px"><b>https://voltway.example/p/s2?sn=EU27A0441</b>#<i>~qs1</i>.qr1.0.Vm9sdHdheSBTMi4uLg.4Hc2…(Ed25519 signature)</pre>
+ <pre style="margin-top:20px"><b>https://voltway.example/p/s2?sn=EU27A0441</b>#<i>~qs2</i>.pq1.launch.17.0.Vm9sdHdheSBTMi4uLg.4Hc2… (post-quantum batch seal)</pre>
 </div></section>
 
 <section id="try"><div class="w">
@@ -135,7 +135,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section id="issuers"><div class="w two">
  <div><div class="mono">For issuers</div><h2>Seal your codes in three commands.</h2>
   <p class="sub" style="font-size:16px">Brands, parking operators, ticketing, packaging. Domain verification is free. A <b>verified brand</b> badge comes from Korbin's signed, <a href="https://github.com/korbin-eu/qr-seal/blob/main/registry/log.jsonl">publicly logged</a> brand registry: <a href="https://korbin.eu/verify/">request yours</a>.</p></div>
- <pre><b>pip install qrseal</b>
+ <pre><b>pip install git+https://github.com/korbin-eu/qr-seal</b>
 qrseal keygen example.com
 <i># publish the printed DNS TXT record, then:</i>
 qrseal make https://example.com/pay?m=4411 \
@@ -148,8 +148,9 @@ qrseal batch urls.csv --domain example.com --id launch -o out/</pre>
 
 <section><div class="w two">
  <div><div class="mono">For scanner apps</div><h2>Add verification in one call.</h2>
-  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 57 conformance vectors, and a differential fuzzer checks they agree on every push. Built on the open-source noble cryptography libraries.</p></div>
- <pre><b>npm install qrseal</b>
+  <p class="sub" style="font-size:16px">JavaScript and Python reference implementations pass the same 60 conformance vectors, and a differential fuzzer checks they agree on every push. Built on the open-source noble cryptography libraries.</p></div>
+ <pre><b>npm install https://github.com/korbin-eu/qr-seal/releases/
+  download/v1.3.2/qrseal-1.3.2.tgz</b>
 
 import { verify } from 'qrseal';
 const r = await verify(scannedText);
@@ -159,7 +160,7 @@ else if (!r.safeToOpen) warn(r.headline);</pre>
 
 <section><div class="w">
  <div class="mono">Post-quantum</div><h2>Ready for the day quantum computers can forge signatures.</h2>
- <p class="sub"><code>qs2</code> batch seals sign a Merkle tree of up to 65 536 codes once with ML-DSA-44 (FIPS 204). Each code carries a short reference instead of a 2.4 kB signature, so a post-quantum seal is <b>shorter</b> than a classical one. Domains can publish <code>pq=required</code> to block downgrade attacks.</p>
+ <p class="sub"><code>qs2</code> batch seals sign a Merkle tree of up to 65 536 codes once with ML-DSA-44, -65 or -87 (FIPS 204). Each code carries a short reference instead of a 2.4 kB signature, so a post-quantum seal is <b>shorter</b> than a classical one. Domains can publish <code>pq=required</code> to block downgrade attacks.</p>
 </div></section>
 </main>
 

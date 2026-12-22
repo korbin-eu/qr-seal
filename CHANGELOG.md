@@ -1,14 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.3.2 — 2026-12-22
 
-Brand check tool only; the seal format, verifiers and registry are unchanged.
+Brand checks and documentation. The seal format, verifiers and registry are unchanged.
 
 - **Trade mark search.** `tools/brandcheck.py --euipo FILE` searches EU and national trade marks through
   EUIPO's TMview API: does this company own the brand, or does somebody else?
 - **A trade name is no longer proof on its own.** Companies pick their KBO trade names themselves, so a
   matching trade name is green only when the trade mark search finds no other owner.
 - Trade names registered on a Belgian establishment unit are read too.
+- **Install instructions corrected.** QR Seal is not on PyPI or npm yet, so the README and the site
+  now install from GitHub instead of naming packages nobody has published. Releases carry the
+  JavaScript package as a file.
 
 ## 1.3.1 — 2026-12-22
 

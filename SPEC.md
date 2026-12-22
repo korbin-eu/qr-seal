@@ -1,6 +1,6 @@
-# QR Seal — specification 1.3.1
+# QR Seal — specification 1.3.2
 
-Status: **1.3.1**, published by [Korbin](https://korbin.eu). Licence: MIT.
+Status: **1.3.2**, published by [Korbin](https://korbin.eu). Licence: MIT.
 Conformance: an implementation is conformant when it produces the expected result for every case
 in [`test-vectors/qrseal-v1.json`](test-vectors/qrseal-v1.json).
 
@@ -243,8 +243,10 @@ How Korbin decides what enters the log (informative):
 1. The domain already publishes a QR Seal key (proves control of the domain).
 2. Automated checks on free official sources (`tools/brandcheck.py`): EU VAT register (VIES),
    GLEIF, the national register (KBO for Belgium), the company named on its own website,
-   look-alikes of listed brands, DNSSEC and domain age. A brand name that differs from the legal
-   name must be a trademark the company owns.
+   EU and national trade marks (EUIPO TMview), look-alikes of listed brands, DNSSEC and domain age.
+   A brand name that differs from the legal name must be a trade mark the company owns, or a trade
+   name in the national register that nobody else holds as a live mark. A trade name alone is not
+   proof: companies pick their own.
 3. Proof of authority: a legal representative named in the register signs the request with a
    qualified eID (itsme, Belgian eID), or enters a code posted to the registered office address
    taken from the register, never an address the requester gives.
