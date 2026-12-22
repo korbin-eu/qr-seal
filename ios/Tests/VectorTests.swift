@@ -9,13 +9,17 @@ final class VectorTests: XCTestCase {
         return (String(decoding: data, as: UTF8.self), try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]))
     }
 
+    /// Inputs come from JSONDecoder: JSONSerialization silently drops a leading byte-order mark.
+    private struct Inputs: Decodable { struct Case: Decodable { let input: String }; let cases: [Case] }
+
     func testSealVectors() async throws {
         let (text, doc) = try load("qrseal-v1")
         let cases = try XCTUnwrap(doc["cases"] as? [[String: Any]])
+        let inputs = try JSONDecoder().decode(Inputs.self, from: Data(text.utf8)).cases.map(\.input)
         var passed = 0
-        for c in cases {
+        for (c, input) in zip(cases, inputs) {
             let name = c["name"] as! String, want = c["expect"] as! [String: Any]
-            guard let v = await Verifier.shared.checkOffline(c["input"] as! String, vectorsJSON: text) else { XCTFail("no answer: \(name)"); continue }
+            guard let v = await Verifier.shared.checkOffline(input, vectorsJSON: text) else { XCTFail("no answer: \(name)"); continue }
             let got: [String: Any] = ["status": v.status.rawValue, "seal": v.seal, "signer": v.signer, "label": v.label, "brand": v.brand, "url": v.url, "warnings": v.warnings.count]
             let wrong = want.filter { key, value in (got[key] as? NSObject) != (value as? NSObject) }
             if wrong.isEmpty { passed += 1 } else { XCTFail("\(name): got \(got), want \(want)") }

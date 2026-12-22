@@ -29,9 +29,11 @@ jobs:
         run: |
           set -o pipefail; xcodebuild test -project KorbinSeal.xcodeproj -scheme KorbinSeal -destination "id=$SIM" -derivedDataPath build 2>&1 | tee build.log | grep -E "KORBIN|error:|warning: .*swift|Test (Case|Suite)|TEST|failed"
       - name: Build the App Clip
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail; xcodebuild build -project KorbinSeal.xcodeproj -scheme KorbinSealClip -destination "id=$SIM" -derivedDataPath build 2>&1 | grep -E "error:|BUILD"
       - name: Open the App Clip with real links
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p shots
           app=build/Build/Products/Debug-iphonesimulator/KorbinSealClip.app

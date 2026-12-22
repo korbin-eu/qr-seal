@@ -34,7 +34,7 @@ final class Verifier: NSObject {
       return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: new Map(), text: async () => r.body, json: async () => JSON.parse(r.body) };
     };
     var korbinResolver = new QRSeal.Resolver({ fetchImpl: korbinNet });
-    // Scanned text crosses over as UTF-16 hex: WebKit drops a leading byte-order mark from plain strings.
+    // Scanned text crosses over as UTF-16 hex, so nothing on the way can alter it.
     var korbinText = (hex) => (hex.match(/.{4}/g) || []).map((h) => String.fromCharCode(parseInt(h, 16))).join('');
     async function korbinLoadRegistry(url) {
       // Only a signed, unexpired registry can turn an answer green. Without one: no brands at all.
