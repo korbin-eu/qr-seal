@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3 (unreleased)
+
+- Brand check: the live EUIPO trademark search logs in on another address than the sandbox does; the tool now uses it.
+
 ## 1.3.2 — 2026-12-22
 
 Brand checks and documentation. The seal format, verifiers and registry are unchanged.

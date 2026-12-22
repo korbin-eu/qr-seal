@@ -321,7 +321,10 @@ def check_lookalike(d: Dossier, log_path: Path | None):
 
 
 # --- trade marks (EUIPO TMview Search API) -----------------------------------------------------
-TM_HOSTS = {"production": ("auth", "api"), "sandbox": ("auth-sandbox", "api-sandbox")}
+TM_HOSTS = {  # login address, API host: the live system logs in on another host than the sandbox does
+    "production": ("https://euipo.europa.eu/cas-server-webapp/oidc/accessToken", "https://api.euipo.europa.eu"),
+    "sandbox": ("https://auth-sandbox.euipo.europa.eu/oidc/accessToken", "https://api-sandbox.euipo.europa.eu"),
+}
 TM_DEAD = re.compile(r"refus|withdraw|surrender|expir|cancel|invalid|revok|ended|removed|ceased", re.I)
 TM_LIVE = re.compile(r"^registered$|registration published|^registration", re.I)
 
@@ -359,14 +362,14 @@ def tm_search(creds, brand: str):
     auth, api = TM_HOSTS[env]
     form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid,
                                    "client_secret": secret, "scope": "uid"}).encode()
-    req = urllib.request.Request(f"https://{auth}.euipo.europa.eu/oidc/accessToken", data=form,
+    req = urllib.request.Request(auth, data=form,
                                  headers={"User-Agent": UA, "Accept": "application/json"})
     token = tm_open(req)["access_token"]
     safe = brand.replace("\\", "\\\\").replace('"', '\\"').replace("*", "").replace("?", "")
     out, page, pages = [], 0, 1
     while page < pages and page < 4:
         q = urllib.parse.urlencode({"query": f'wordMarkSpecification.verbalElement=="{safe}"', "size": 50, "page": page})
-        req = urllib.request.Request(f"https://{api}.euipo.europa.eu/tmview-search/trademarks?{q}", headers={
+        req = urllib.request.Request(f"{api}/tmview-search/trademarks?{q}", headers={
             "Authorization": f"Bearer {token}", "X-IBM-Client-Id": cid, "User-Agent": UA, "Accept": "application/json"})
         j = tm_open(req)
         out += j.get("trademarks") or []
