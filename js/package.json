@@ -9,15 +9,15 @@
   "files": ["src", "README.md", "LICENSE"],
   "scripts": {
     "test": "node test/vectors.test.mjs && node test/dns.test.mjs && node test/registry.test.mjs",
-    "build": "esbuild src/browser.js --bundle --minify --format=iife --global-name=QRSeal --outfile=dist/qrseal.min.js"
+    "build": "esbuild src/browser.js --bundle --minify --format=iife --global-name=QRSeal --target=es2021 --outfile=dist/qrseal.min.js"
   },
   "dependencies": {
-    "@noble/curves": "^1.9.0",
-    "@noble/hashes": "^1.8.0",
-    "@noble/post-quantum": "^0.4.0"
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@noble/post-quantum": "^0.8.0"
   },
-  "devDependencies": { "esbuild": "^0.25.0" },
-  "engines": { "node": ">=18" },
+  "devDependencies": { "esbuild": "^0.28.2" },
+  "engines": { "node": ">=20.19" },
   "keywords": ["qr-code", "qr", "security", "phishing", "quishing", "signature", "ed25519", "ml-dsa", "post-quantum"],
   "homepage": "https://github.com/korbin-eu/qr-seal",
   "repository": { "type": "git", "url": "git+https://github.com/korbin-eu/qr-seal.git", "directory": "js" },

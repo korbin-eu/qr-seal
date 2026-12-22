@@ -100,7 +100,7 @@ qrseal keygen example.com --classical             # legacy Ed25519 key, for dual
 python -m qrseal.server --port 8878               # demo studio at / and phone scanner at /scan
 ```
 
-JavaScript (browsers and Node 18+):
+JavaScript (browsers and Node 20.19+):
 
 ```js
 // npm install qrseal

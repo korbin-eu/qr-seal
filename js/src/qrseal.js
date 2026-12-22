@@ -1,9 +1,9 @@
-// QR Seal 1.0 reference verifier for JavaScript (browsers and Node 18+).
+// QR Seal 1.0 reference verifier for JavaScript (browsers and Node 20.19+).
 // An open standard by Korbin (https://korbin.eu). MIT licence.
 // Mirrors qrseal/core.py byte for byte; both must pass test-vectors/qrseal-v1.json.
-import { ed25519 } from '@noble/curves/ed25519';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
-import { sha256 } from '@noble/hashes/sha2';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -314,7 +314,7 @@ async function verifyQs2(seal, base, ki, resolver) {
   const leaf = leafHash(leafData(seal.batch, seal.index, seal.salt, base, seal.label, seal.exp));
   if (!eq(leaf, leaves[seal.index]) || !eq(treeRoot(leaves), root)) return ['INVALID'];
   try {
-    return [MLDSA[ki.alg].verify(ki.publicKey, msgRoot(seal.batch, seal.selector, leaves.length, root, seal.exp), sig, MLDSA_CTX) ? 'OK' : 'INVALID'];
+    return [MLDSA[ki.alg].verify(sig, msgRoot(seal.batch, seal.selector, leaves.length, root, seal.exp), ki.publicKey, { context: MLDSA_CTX }) ? 'OK' : 'INVALID'];
   } catch { return ['INVALID']; }
 }
 
@@ -395,7 +395,7 @@ export function verifyRegistry(doc, { now = Date.now() / 1000, keys = REGISTRY_K
   const impl = MLDSA[pinned.slice(0, i)];
   if (!impl) throw new Error('registry key algorithm not supported');
   let ok = false;
-  try { ok = impl.verify(ub64u(pinned.slice(i + 1)), new TextEncoder().encode(doc.payload), ub64u(doc.sig), REGISTRY_CTX); } catch { ok = false; }
+  try { ok = impl.verify(ub64u(doc.sig), new TextEncoder().encode(doc.payload), ub64u(pinned.slice(i + 1)), { context: REGISTRY_CTX }); } catch { ok = false; }
   if (!ok) throw new Error('registry signature does not verify');
   const p = JSON.parse(doc.payload);
   if (!Number.isInteger(p.issued) || !Number.isInteger(p.expires)) throw new Error('registry dates malformed');

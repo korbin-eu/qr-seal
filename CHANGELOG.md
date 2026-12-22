@@ -3,6 +3,8 @@
 ## 1.3.3 (unreleased)
 
 - **iPhone App Clip prototype** in `ios/`: same verifier as the website, tested in the simulator, not in the App Store.
+- JavaScript: noble curves and hashes 2.5, noble post-quantum 0.8, esbuild 0.28. Same answers on every vector and in the
+  fuzz test. The npm package now needs Node 20.19 or later.
 - Brand check: the live EUIPO trademark search logs in on another address than the sandbox does; the tool now uses it.
 
 ## 1.3.2 — 2026-12-22

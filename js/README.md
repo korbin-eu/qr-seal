@@ -1,6 +1,6 @@
 # qrseal (JavaScript)
 
-Verify [QR Seal](https://github.com/korbin-eu/qr-seal) codes in browsers and Node 18+.
+Verify [QR Seal](https://github.com/korbin-eu/qr-seal) codes in browsers and Node 20.19+.
 QR Seal is an open standard by [Korbin](https://korbin.eu): verifiable QR codes that still work in every camera app.
 
 ```bash
