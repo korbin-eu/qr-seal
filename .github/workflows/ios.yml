@@ -44,7 +44,7 @@ jobs:
           seal='#~qs2.pq1.c-5ebc39bdde54658c07a7.0.uryld1.S29yYmluIHdlYnNpdGU.DQsGwF2oF_CXTfs5X7-n2Q'
           shot() {
             xcrun simctl terminate "$SIM" eu.korbin.seal.Clip 2>/dev/null || true
-            SIMCTL_CHILD__XCAppClipURL="$2" xcrun simctl launch "$SIM" eu.korbin.seal.Clip
+            SIMCTL_CHILD_KORBIN_TEST_LINK="$2" xcrun simctl launch "$SIM" eu.korbin.seal.Clip
             sleep 12
             xcrun simctl io "$SIM" screenshot "shots/$1.png"
           }

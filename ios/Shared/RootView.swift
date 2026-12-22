@@ -61,6 +61,10 @@ struct RootView: View {
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { model.open(link: url.absoluteString) }
         }
+        #if DEBUG
+        // simctl cannot invoke an App Clip the way the Camera does, so test builds take the link from the environment.
+        .task { if let link = ProcessInfo.processInfo.environment["KORBIN_TEST_LINK"], !link.isEmpty { model.open(link: link) } }
+        #endif
         .sheet(isPresented: $model.scanning) {
             ScannerSheet { text in model.scanning = false; model.check(text) }
         }
