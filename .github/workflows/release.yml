@@ -1,14 +1,21 @@
-# Publishes to PyPI and npm when a GitHub release is published.
+# Publishes to PyPI and npm.
 # One-time setup: add this repo as a "trusted publisher" on pypi.org (project qrseal, workflow release.yml,
 # environment release) and on npmjs.com (package qrseal). No long-lived tokens are stored.
 name: release
 on:
-  # Manual until the PyPI and npm trusted publishers are set up.
+  # Started by hand after the GitHub release, so nothing is published by accident.
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to publish
+        type: choice
+        options: [both, pypi, npm]
+        default: both
 permissions:
   contents: read
 jobs:
   pypi:
+    if: inputs.target != 'npm'
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -21,6 +28,7 @@ jobs:
       - run: pip install build && python -m build
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
   npm:
+    if: inputs.target != 'pypi'
     runs-on: ubuntu-latest
     environment: release
     permissions:
