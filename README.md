@@ -82,9 +82,10 @@ Phone cameras do not show who signed a code. An App Clip gets close on iPhone: s
 and see who made the code before it opens, with nothing to install. [`ios/`](ios) is a first version. It runs the
 same verifier as the website and passes the same test vectors.
 
-**What it is not yet:** these screens come from the iPhone simulator, with the links handed to the app directly. It is not in
-the App Store, and the step from the real Camera to the App Clip has not been tested. The open question is whether iOS
-passes on the part of the link after `#`, where the seal sits. If you know, please [open an issue](https://github.com/korbin-eu/qr-seal/issues).
+**What it is not yet:** this has only run in the iPhone simulator, where iOS opens the link and the seal arrives intact. It is
+not in the App Store, and the step from the real Camera through the App Clip card has not been tested on an iPhone. The open
+question is whether that route also passes on the part of the link after `#`, where the seal sits. If you know, please
+[open an issue](https://github.com/korbin-eu/qr-seal/issues).
 
 ## Quick start
 

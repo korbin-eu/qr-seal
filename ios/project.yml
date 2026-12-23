@@ -70,9 +70,17 @@ targets:
     settings:
       base: { GENERATE_INFOPLIST_FILE: true, PRODUCT_BUNDLE_IDENTIFIER: eu.korbin.seal.tests }
     dependencies: [{ target: KorbinSeal }]
+  KorbinSealUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: true, PRODUCT_BUNDLE_IDENTIFIER: eu.korbin.seal.uitests, TEST_TARGET_NAME: KorbinSealClip }
+    dependencies: [{ target: KorbinSealClip }]
 schemes:
   KorbinSeal:
     build: { targets: { KorbinSeal: all } }
     test: { targets: [KorbinSealTests] }
   KorbinSealClip:
     build: { targets: { KorbinSealClip: all } }
+    test: { targets: [KorbinSealUITests] }

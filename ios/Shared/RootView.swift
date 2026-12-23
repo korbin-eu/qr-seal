@@ -8,9 +8,12 @@ final class Model: ObservableObject {
     @Published var phase: Phase = .home
     @Published var scanning = false
     private var run = 0
+    private var current = ""
 
     /// A link iOS handed over after a scan with the normal camera.
     func open(link: String) {
+        if phase == .checking && link == current { return } // the same link, delivered both ways
+        current = link
         // If iOS drops the part after "#", the seal is gone. Never call that code "unsealed": ask for a new scan.
         if !link.contains("#") { phase = .sealMissing(link); run += 1; return }
         check(link)
@@ -58,13 +61,11 @@ struct RootView: View {
             }
             .foregroundStyle(Palette.ink)
         }
+        // iOS delivers a link either as a browsing activity or as an opened URL, so listen for both.
+        .onOpenURL { model.open(link: $0.absoluteString) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { model.open(link: url.absoluteString) }
         }
-        #if DEBUG
-        // simctl cannot invoke an App Clip the way the Camera does, so test builds take the link from the environment.
-        .task { if let link = ProcessInfo.processInfo.environment["KORBIN_TEST_LINK"], !link.isEmpty { model.open(link: link) } }
-        #endif
         .sheet(isPresented: $model.scanning) {
             ScannerSheet { text in model.scanning = false; model.check(text) }
         }
